@@ -44,7 +44,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
 .chips span{background:rgba(255,255,255,.2);border-radius:999px;padding:3px 12px;font-size:14px}
 section{padding-block:20px}
 section h2{font-size:24px;margin-bottom:12px}
-.btn{background:var(--blue);color:#fff;border:0;border-radius:14px;min-height:52px;padding:0 22px;font-weight:700;width:100%}
+.btn{background:var(--blue);color:light-dark(#fff,#0d1530);border:0;border-radius:14px;min-height:52px;padding:0 22px;font-weight:700;width:100%}
 .btn.alt{background:var(--soft);color:var(--ink)}
 .btn:disabled{opacity:.45;cursor:default}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -353,17 +353,17 @@ function vCourse(){
 function vHome(){
  const cs=[...S.courses].sort((a,b)=>(b.last||0)-(a.last||0));
  if(!cs.length)return hero(`<div class="top"><p class="brand">Polyglotte</p></div><h1>Apprends une langue par la grammaire, à ton rythme</h1><p>Choisis une langue et un niveau de départ, puis compose ton programme. Tu pourras suivre plusieurs apprentissages en parallèle.</p><button class="cta" data-a="new">Commencer un apprentissage</button>`);
- const c0=cs[0],s0=courseStats(c0),langs=[...new Set(cs.map(c=>c.lang))];
+ const c0=cs[0],langs=[...new Set(cs.map(c=>c.lang))];
  const card=c=>{const s=courseStats(c);return `<div class="course"><button class="open" data-a="open" data-v="${esc(c.id)}"><span class="num">${esc(c.lang.toUpperCase())}</span><span><b>${esc(lname(c.lang))} · ${esc(c.level)}</b><small>${s.next?'À suivre : '+esc(s.next.title):'Niveau terminé'}</small></span><span class="pct">${s.n}/${s.tot}</span></button>
   <div class="mini${s.n===s.tot&&s.tot?' ok':''}"><i style="width:${s.pct}%"></i></div>
   <button class="btn${c===c0?'':' alt'}" data-a="resume" data-v="${esc(c.id)}">${s.next?(s.n?'Continuer':'Commencer'):'Voir le parcours'}</button></div>`};
  const rev=langs.map(l=>({l,n:dueCards(l).length})).filter(x=>x.n);
+ const tot=rev.reduce((a,x)=>a+x.n,0);
  return hero(`<div class="top"><p class="brand">Polyglotte</p><button class="ghost" data-a="progress">Progression</button></div>
- <p>Reprendre · ${esc(lname(c0.lang))} · ${esc(c0.level)} · ${s0.n}/${s0.tot}</p><h1>${s0.next?esc(s0.next.title):'Niveau '+esc(c0.level)+' terminé'}</h1>${s0.next?`<p>${esc(s0.next.goal)}</p>`:''}
- <button class="cta" data-a="resume" data-v="${esc(c0.id)}">${s0.next?'Continuer':'Voir le parcours'}</button>`)+
- (rev.length?`<section class="wrap"><div class="stats">${rev.map(x=>`<div class="stat"><b>${x.n}</b><span>phrases à revoir en ${esc(lname(x.l).toLowerCase())}</span><button class="btn" data-a="review" data-v="${esc(x.l)}">Réviser</button></div>`).join('')}</div></section>`:'')+
- `<section class="wrap"><h2>Tes apprentissages en cours</h2><div class="list">${cs.map(card).join('')}</div>
- <div class="actions" style="margin-top:14px"><button class="btn alt" data-a="new">+ Démarrer un nouvel apprentissage</button></div></section>`;
+ <h1>Tes apprentissages</h1><p>${cs.length} apprentissage${cs.length>1?'s':''} en cours${tot?' · '+tot+' phrase'+(tot>1?'s':'')+' à revoir':''}</p>`)+
+ `<section class="wrap"><div class="list">${cs.map(card).join('')}</div>
+ <div class="actions" style="margin-top:14px"><button class="btn alt" data-a="new">+ Démarrer un nouvel apprentissage</button></div></section>`+
+ (rev.length?`<section class="wrap"><h2>Révisions</h2><div class="stats">${rev.map(x=>`<div class="stat"><b>${x.n}</b><span>phrases à revoir en ${esc(lname(x.l).toLowerCase())}</span><button class="btn" data-a="review" data-v="${esc(x.l)}">Réviser</button></div>`).join('')}</div></section>`:'');
 }
 function vProgress(){
  const langs=[...new Set([...S.courses.map(c=>c.lang),...Object.keys(S.data||{}).filter(l=>Object.keys(dataOf(l).done).length)])];
