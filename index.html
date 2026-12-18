@@ -93,6 +93,19 @@ section h2{font-size:24px;margin-bottom:12px}
 .dd button{display:flex;gap:12px;align-items:center;background:none;border:0;text-align:left;padding:10px 12px;border-radius:10px;font-size:16px;font-weight:600;color:var(--ink);min-height:48px;width:100%}
 .dd button:hover,.dd button:focus-visible{background:var(--soft)}
 .dd button svg{width:20px;height:20px;flex:none;color:var(--red)}
+.dd .ddl{display:flex;gap:12px;align-items:center;margin:8px 12px 6px;font-weight:600}
+.dd .ddl svg{width:20px;height:20px;color:var(--red)}
+.hero .dd .ddl{color:var(--ink)}
+.hero .dd .ddh,.hero .dd .ddv{color:var(--mute)}
+.dd .dseg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0 8px 6px;background:var(--soft);border-radius:12px;padding:4px}
+.dd .dseg button{justify-content:center;min-height:40px;padding:6px;font-size:15px;border-radius:9px}
+.dd .dseg button[aria-pressed=true]{background:var(--red);color:var(--on-acc)}
+.dd .ddv{margin:4px 12px 6px;color:var(--mute);font-size:13px}
+.dd .ddh{margin:6px 12px 2px;color:var(--mute);font-size:13px;font-weight:700}
+.hacts{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:440px}
+.hbtn{display:flex;gap:8px;align-items:center;justify-content:center;text-align:center;background:#fff;color:#3d22a8;border:0;border-radius:14px;min-height:52px;padding:6px 10px;font-weight:700;font-size:15px;line-height:1.2}
+.cset{justify-self:start;background:transparent;color:#fff;border:2px solid rgba(255,255,255,.6);min-height:46px;padding:0 16px}
+.hbtn svg{width:18px;height:18px;flex:none}
 .dd hr{border:0;border-top:1px solid var(--line);margin:4px 8px}
 .course{display:grid;gap:12px;padding:14px;border:1.5px solid var(--line);border-radius:16px;background:var(--bg)}
 .course .open{display:flex;gap:14px;align-items:center;background:none;border:0;padding:0;text-align:left;width:100%}
@@ -199,16 +212,21 @@ const ICO={
  chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
  sliders:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',
- save:'<path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/>'};
+ save:'<path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/>',
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+ refresh:'<path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/>'};
 const ico=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]}</svg>`;
+function applyTheme(){try{const t=S.theme||'auto';document.documentElement.style.colorScheme=t==='light'?'light':t==='dark'?'dark':'light dark'}catch(e){}}
+let UPDMSG='';
 function topbar(){
- const it=[];
- if(V.name!=='home')it.push(['home','home','Accueil']);
- if(V.name!=='progress')it.push(['progress','chart','Ma progression']);
- if(V.name==='course'&&CP())it.push(['settings','sliders','Réglages du parcours']);
- it.push(['new','plus','Nouvel apprentissage']);
- if(!window.claude)it.push(['save','save','Sauvegarde']);
- return `<div class="top"><button class="brandbtn" data-a="home" aria-label="Polyglotte, retour à l’accueil">Polyglotte</button><div class="menu"><button class="gear" data-a="menu" aria-label="Menu et réglages" aria-haspopup="menu" aria-expanded="${MENU}">${ico('gear')}</button>${MENU?`<div class="dd" role="menu">${it.map(([a,i,t],k)=>(k&&a==='new'?'<hr>':'')+`<button role="menuitem" data-a="${a}">${ico(i)}<span>${t}</span></button>`).join('')}</div>`:''}</div></div>`;
+ const left=V.name==='home'?'<p class="brand">Polyglotte</p>':'<button class="brandbtn" data-a="home"><span aria-hidden="true">‹ </span>Accueil</button>';
+ const th=S.theme||'auto',web=!window.claude;
+ const dd=`<div class="dd" role="menu"><p class="ddh">Réglages de l’application</p>
+  <p class="ddl">${ico('sun')}Apparence</p><div class="seg dseg">${[['auto','Auto'],['light','Clair'],['dark','Sombre']].map(([k,t])=>`<button data-a="theme" data-v="${k}" aria-pressed="${th===k}">${t}</button>`).join('')}</div>
+  ${web?`<hr><button role="menuitem" data-a="save">${ico('save')}<span>Sauvegarde et import</span></button>
+  <button role="menuitem" data-a="checkupd">${ico('refresh')}<span>Mise à jour</span></button>
+  <p class="ddv">Version ${esc(window.POLY_VER||'')}${UPDMSG?'<br>'+esc(UPDMSG):''}</p>`:''}</div>`;
+ return `<div class="top">${left}<div class="menu"><button class="gear" data-a="menu" aria-label="Réglages de l’application" aria-haspopup="menu" aria-expanded="${MENU}">${ico('gear')}</button>${MENU?dd:''}</div></div>`;
 }
 const app=document.getElementById('app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -367,7 +385,7 @@ function applyImport(mode){
    Object.keys(e.cards).forEach(k=>{const a=d.cards[k],b=e.cards[k];if(!a||b.b>a.b||(b.b===a.b&&b.due>a.due))d.cards[k]=b})});
   if(!CP()&&S.courses.length)S.active=S.courses[0].id;
  }
- save();V={name:'progress',msg:mode==='replace'?'Progression remplacée par la sauvegarde.':'Sauvegarde fusionnée avec ta progression.'};
+ save();V={name:'save',msg:mode==='replace'?'Progression remplacée par la sauvegarde.':'Sauvegarde fusionnée avec ta progression.'};
 }
 
 /* ---------- Vues ---------- */
@@ -383,7 +401,7 @@ function vLang(){
 }
 function vLevel(){
  const cur=V.draft.level;
- return hero(`<div class="top"><p class="brand">Polyglotte</p><button class="ghost" data-a="${V.edit?'home':'toLang'}">${V.edit?'Annuler':'Retour'}</button></div>${V.edit?'':'<p>Nouvel apprentissage · étape 2 sur 3</p>'}<h1>Ton niveau de départ</h1><p>Les premières leçons s’adaptent au niveau choisi. Tu pourras le changer à tout moment.</p>`)+
+ return hero(`<div class="top"><p class="brand">Polyglotte</p><button class="ghost" data-a="${V.edit?'course':'toLang'}">${V.edit?'Annuler':'Retour'}</button></div>${V.edit?'':'<p>Nouvel apprentissage · étape 2 sur 3</p>'}<h1>Ton niveau de départ</h1><p>Les premières leçons s’adaptent au niveau choisi. Tu pourras le changer à tout moment.</p>`)+
  `<section class="wrap"><div class="levels">${LEVELS.map(([c,n,d])=>{const ex=!V.edit&&S.courses.find(x=>x.lang===V.draft.lang&&x.level===c);return `<button class="lv${cur===c?' sel':''}" data-a="level" data-v="${c}" aria-pressed="${cur===c}"><b>${c}</b><span>${n}</span><small>${ex?'Déjà en cours : tu le retrouveras tel quel':d}</small></button>`}).join('')}</div>
  <div class="actions" style="margin-top:16px"><button class="btn alt" data-a="test">Je ne connais pas mon niveau : test rapide (10 questions)</button></div></section>`;
 }
@@ -402,7 +420,7 @@ function vTest(){
 }
 function vOpts(){
  const o=V.draft.opts,groups=['Contenu','Confort'],any=['grammar','quiz','listen','write','speak','dialogue'].some(k=>o[k]);
- return hero(`<div class="top"><p class="brand">Polyglotte</p><button class="ghost" data-a="${V.edit?'home':'toLevel'}">${V.edit?'Annuler':'Retour'}</button></div>${V.edit?'<p>'+esc(lname(V.draft.lang))+' · '+esc(V.draft.level)+'</p>':'<p>Nouvel apprentissage · étape 3 sur 3</p>'}<h1>${V.edit?'Réglages de cet apprentissage':'Compose ton programme'}</h1><p>Active seulement ce qui t’intéresse. Chaque leçon est construite avec ces réglages.</p>`)+
+ return hero(`<div class="top"><p class="brand">Polyglotte</p><button class="ghost" data-a="${V.edit?'course':'toLevel'}">${V.edit?'Annuler':'Retour'}</button></div>${V.edit?'<p>'+esc(lname(V.draft.lang))+' · '+esc(V.draft.level)+'</p>':'<p>Nouvel apprentissage · étape 3 sur 3</p>'}<h1>${V.edit?'Réglages du cours':'Compose ton programme'}</h1><p>Active seulement ce qui t’intéresse. Chaque leçon est construite avec ces réglages.</p>`)+
  `<section class="wrap">${groups.map(g=>`<p class="grp">${g}</p><div class="list">${OPTS.filter(x=>x[3]===g).map(([k,l,d])=>`<button class="sw" role="switch" aria-checked="${!!o[k]}" data-a="opt" data-v="${k}"><span><b>${l}</b><small>${d}</small></span><i></i></button>`).join('')}</div>`).join('')}
  <p class="grp">Anglais de référence</p><div class="langs"><button class="lang${o.variant!=='us'?' on':''}" data-a="variant" data-v="uk" aria-pressed="${o.variant!=='us'}">Britannique</button><button class="lang${o.variant==='us'?' on':''}" data-a="variant" data-v="us" aria-pressed="${o.variant==='us'}">Américain</button></div>
  <p class="note" style="margin-top:8px">Le cours est rédigé en anglais britannique. En américain, l’orthographe, le vocabulaire courant (apartment, vacation…), la numérotation des étages et la voix sont adaptés. À l’écrit, les deux variantes sont toujours acceptées.</p>
@@ -421,7 +439,8 @@ function vCourse(){
  return hero(`${topbar()}
  <p>${esc(PACK.name)}${isUS()?' américain':''} · niveau ${esc(P.level)} · ${allDone?'niveau terminé':KIND[LK].toLowerCase()+' · unité '+(list.indexOf(L)+1)+' sur '+list.length}</p><h1>${esc(L.title)}</h1><p>${esc(L.goal)}</p>
  <div class="chips">${chips||'<span>Découverte des phrases</span>'}</div>
- ${allDone&&nextLv?`<button class="cta" data-a="levelup" data-v="${nextLv[0]}">Passer au niveau ${nextLv[0]}</button>`:`<button class="cta" data-a="go" data-v="${esc(L.id)}">${allDone?'Refaire la leçon':'Commencer la leçon'}</button>`}`)+
+ ${allDone&&nextLv?`<button class="cta" data-a="levelup" data-v="${nextLv[0]}">Passer au niveau ${nextLv[0]}</button>`:`<button class="cta" data-a="go" data-v="${esc(L.id)}">${allDone?'Refaire la leçon':'Commencer la leçon'}</button>`}
+ <button class="hbtn cset" data-a="settings">${ico('sliders')}Réglages du cours</button>`)+
  `<section class="wrap"><div class="stats">
   <div class="stat"><b>${learnt}</b><span>phrases dans tes révisions</span></div>
   <div class="stat"><b>${due}</b><span>à revoir aujourd’hui</span>${due?'<button class="btn" data-a="review">Réviser</button>':''}</div>
@@ -442,9 +461,9 @@ function vHome(){
  const rev=langs.map(l=>({l,n:dueCards(l).length})).filter(x=>x.n);
  const tot=rev.reduce((a,x)=>a+x.n,0);
  return hero(`${topbar()}
- <h1>Tes apprentissages</h1><p>${cs.length} apprentissage${cs.length>1?'s':''} en cours${tot?' · '+tot+' phrase'+(tot>1?'s':'')+' à revoir':''}</p>`)+
- `<section class="wrap"><div class="list">${cs.map(card).join('')}</div>
- <div class="actions" style="margin-top:14px"><button class="btn alt" data-a="new">+ Démarrer un nouvel apprentissage</button></div></section>`+
+ <h1>Tes apprentissages</h1><p>${cs.length} apprentissage${cs.length>1?'s':''} en cours${tot?' · '+tot+' phrase'+(tot>1?'s':'')+' à revoir':''}</p>
+ <div class="hacts"><button class="hbtn" data-a="progress">${ico('chart')}Ma progression</button><button class="hbtn" data-a="new">${ico('plus')}Ajouter un apprentissage</button></div>`)+
+ `<section class="wrap"><div class="list">${cs.map(card).join('')}</div></section>`+
  (rev.length?`<section class="wrap"><h2>Révisions</h2><div class="stats">${rev.map(x=>`<div class="stat"><b>${x.n}</b><span>phrases à revoir en ${esc(lname(x.l).toLowerCase())}</span><button class="btn" data-a="review" data-v="${esc(x.l)}">Réviser</button></div>`).join('')}</div></section>`:'');
 }
 function vProgress(){
@@ -461,16 +480,18 @@ function vProgress(){
    return `<div class="lvrow${on?' cur':''}"><div class="hd"><b>${c}</b><span>${nm}</span>${d.passed[c]?'<span class="badge ok">Bilan validé</span>':on?'<span class="badge on">En cours</span>':''}<em>${k}/${ls.length} · ${p} %</em></div><div class="mini${d.passed[c]?' ok':''}"><i style="width:${p}%"></i></div></div>`}).join('')}</div>
   <p class="grp">Révisions</p><div class="stats"><div class="stat"><b>${C.length}</b><span>phrases dans tes révisions</span></div><div class="stat"><b>${solid}</b><span>bien ancrées (revues plusieurs fois sans erreur)</span></div><div class="stat"><b>${due}</b><span>à revoir aujourd’hui</span>${due?`<button class="btn" data-a="review" data-v="${esc(l)}">Réviser</button>`:''}</div></div></section>`};
  return hero(`${topbar()}<p>Ton suivi</p><h1>Ta progression</h1><p>${totDone} unité${totDone>1?'s':''} terminée${totDone>1?'s':''} · ${totCards} phrase${totCards>1?'s':''} en révision</p>`)+
- (langs.length?langs.map(sec).join(''):`<section class="wrap"><p class="note">Aucun apprentissage pour l’instant.</p><div class="actions" style="margin-top:12px"><button class="btn" data-a="new">Commencer un apprentissage</button></div></section>`)+
- (window.claude?`<section class="wrap"><h2>Sauvegarde</h2><p class="note">${REF?'Ta progression est enregistrée automatiquement sur ton compte.':'Ta progression est gardée dans ce navigateur.'} L’export et l’import d’une sauvegarde sont disponibles dans l’appli installée sur iPhone ou Mac.</p></section>`:
- `<section class="wrap" id="save"><h2>Sauvegarde</h2><p class="note">Ta progression est enregistrée sur cet appareil. Exporte-la dans un fichier pour la garder en sécurité ou la transférer sur un autre appareil, puis importe ce fichier là où tu veux la retrouver.</p>
+ (langs.length?langs.map(sec).join(''):`<section class="wrap"><p class="note">Aucun apprentissage pour l’instant.</p><div class="actions" style="margin-top:12px"><button class="btn" data-a="new">Commencer un apprentissage</button></div></section>`);
+}
+function vSave(){
+ return hero(`${topbar()}<p>Réglages de l’application</p><h1>Sauvegarde et import</h1>`)+(window.claude?`<section class="wrap"><p class="note">${REF?'Ta progression est enregistrée automatiquement sur ton compte.':'Ta progression est gardée dans ce navigateur.'} L’export et l’import d’une sauvegarde sont disponibles dans l’appli installée sur iPhone ou Mac.</p></section>`:
+ `<section class="wrap"><p class="note">Ta progression est enregistrée sur cet appareil. Exporte-la dans un fichier pour la garder en sécurité ou la transférer sur un autre appareil, puis importe ce fichier là où tu veux la retrouver.</p>
  <p class="note" style="margin-top:6px">${S.lastExport?'Dernière sauvegarde : '+esc(frDate(S.lastExport)):'Aucune sauvegarde pour l’instant.'}</p>
  <div class="actions" style="margin-top:12px"><button class="btn" data-a="export">Exporter ma progression</button><button class="btn alt" data-a="import">Importer une sauvegarde</button></div>
  <input type="file" id="imp" accept=".json,application/json" hidden>${V.msg?`<p class="note" role="status" style="margin-top:10px">${esc(V.msg)}</p>`:''}</section>`);
 }
 function vImport(){
  const x=V.imp,cs=x.state.courses,nd=Object.values(x.state.data).reduce((a,d)=>a+Object.keys(d.done).length,0),nc=Object.values(x.state.data).reduce((a,d)=>a+Object.keys(d.cards).length,0);
- return hero(`<div class="top"><p class="brand">Polyglotte</p><button class="ghost" data-a="progress">Annuler</button></div><p>Importer une sauvegarde</p><h1>Que faire de cette sauvegarde ?</h1>`)+
+ return hero(`<div class="top"><p class="brand">Polyglotte</p><button class="ghost" data-a="save">Annuler</button></div><p>Importer une sauvegarde</p><h1>Que faire de cette sauvegarde ?</h1>`)+
  `<section class="wrap"><div class="lvrow"><div class="hd"><span class="big">Contenu du fichier</span></div>
   <p class="note">${x.date?'Sauvegarde du '+esc(frDate(x.date))+' · ':''}${nd} unité${nd>1?'s':''} terminée${nd>1?'s':''} · ${nc} phrase${nc>1?'s':''} en révision</p>
   ${cs.length?`<p class="note">${cs.map(c=>{const t=courseStats(Object.assign({},c,{_d:x.state.data}));return esc(lname(c.lang)+' – '+c.level+' – '+t.n+'/'+t.tot)}).join(' · ')}</p>`:''}</div>
@@ -544,9 +565,10 @@ function vLesson(){
  return `<div class="wrap"><div class="bar"><button class="x" data-a="quit">Quitter</button><div class="prog"><i style="width:${(V.i)/(n-1)*100}%"></i></div><span class="cnt">${Math.min(V.i+1,n-1)}/${n-1}</span></div><div class="step">${h}</div></div>`;
 }
 function render(){
+ applyTheme();
  if(!PACK){app.innerHTML=hero(`<p class="brand">Polyglotte</p><h1>${LOADERR?'Le cours n’a pas pu être chargé':'Chargement du cours…'}</h1>${LOADERR?'<button class="cta" data-a="reload">Réessayer</button>':''}`);return}
  if(V.name==='course'&&!CP())V={name:'home'};
- const f={lang:vLang,level:vLevel,test:vTest,opts:vOpts,home:vHome,course:vCourse,progress:vProgress,import:vImport,lesson:vLesson}[V.name]||vHome;
+ const f={lang:vLang,level:vLevel,test:vTest,opts:vOpts,home:vHome,course:vCourse,progress:vProgress,save:vSave,import:vImport,lesson:vLesson}[V.name]||vHome;
  app.innerHTML=(UPD&&V.name!=='lesson'&&V.name!=='test'?'<div class="upd" role="status"><div class="wrap"><span>Une nouvelle version de l’application est prête.</span><button data-a="update">Mettre à jour</button></div></div>':'')+f();
  const w=document.getElementById('w');if(w&&!w.disabled)w.focus({preventScroll:true});
 }
@@ -555,7 +577,8 @@ const top0=()=>window.scrollTo(0,0);
 /* ---------- Actions ---------- */
 function result(ok,lid,s){V.tot++;if(ok)V.ok++;if(lid&&s!=null)grade(lid,s,ok)}
 function act(a,v){
- if(a!=='menu')MENU=false;
+ if(a!=='menu'&&a!=='theme'&&a!=='checkupd')MENU=false;
+ if(a==='menu'&&!MENU)UPDMSG='';
  const st=V.name==='lesson'?V.steps[V.i]:null,ss=V.ss;
  const L=st&&st.lid?lessonOf(st.lid):null;
  switch(a){
@@ -581,7 +604,7 @@ function act(a,v){
   else{const ex=S.courses.find(x=>x.lang===lang&&x.level===level);
    if(ex){ex.opts=dr.opts;S.active=ex.id}else{const c={id:newId(),lang,level,opts:dr.opts,created:Date.now(),last:Date.now()};S.courses.push(c);S.active=c.id}}
   save();V={name:'course'};break}
- case 'settings':V={name:'opts',edit:true,draft:{lang:CP().lang,level:CP().level,opts:Object.assign({},DEF,CP().opts)}};break;
+ case 'settings':if(v)S.active=v;if(!CP())break;V={name:'opts',edit:true,draft:{lang:CP().lang,level:CP().level,opts:Object.assign({},DEF,CP().opts)}};break;
  case 'home':V={name:'home'};break;
  case 'go':if(CP()){CP().last=Date.now();save()}buildLesson(v);break;
  case 'browse':V={name:'course',lv:v};render();return;
@@ -618,7 +641,12 @@ function act(a,v){
  case 'variant':V.draft.opts.variant=v;render();return;
  case 'retest':buildTest(v);break;
  case 'menu':MENU=!MENU;render();if(MENU){const f=document.querySelector('.dd button');f&&f.focus()}return;
- case 'save':V={name:'progress'};render();setTimeout(()=>{const e=document.getElementById('save');e&&e.scrollIntoView({behavior:'smooth',block:'start'})},30);return;
+ case 'save':V={name:'save'};break;
+ case 'theme':S.theme=v;applyTheme();save();render();return;
+ case 'checkupd':{if(UPD){UPDMSG='Une nouvelle version est prête : appuie sur « Mettre à jour » en haut de l’écran.';render();return}
+  if(!SWREG){UPDMSG='Recherche impossible ici.';render();return}
+  UPDMSG='Recherche en cours…';render();
+  SWREG.update().catch(()=>{}).then(()=>setTimeout(()=>{if(!UPD){UPDMSG=navigator.onLine===false?'Pas de connexion : réessaie plus tard.':'Tu as la dernière version.';if(MENU)render()}},2500));return}
  case 'export':doExport();return;
  case 'import':{const i=document.getElementById('imp');if(i){i.value='';i.click()}return}
  case 'impmerge':applyImport('merge');break;
@@ -701,6 +729,7 @@ function webDictation(){
  return api;
 }
 if(!window.claude){
+ window.POLY_VER='153b11b7c2';
  const w=webDictation();
  if(w){D=w;
   w.onPartial(({text})=>{V.ss.part=text;const h=document.getElementById('heard');if(h)h.textContent='Entendu : '+((V.ss.heard||'')+' '+text).trim();else render()});
