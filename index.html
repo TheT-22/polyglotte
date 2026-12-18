@@ -318,7 +318,7 @@ function canon(s){
 }
 function lev(a,b){const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
 function canonCo(s,strip){
- s=String(s).toLowerCase().normalize('NFC').replace(/[’‘`]/g,"'").replace(/[«»"“”.,;:!?…()\-]/g,' ').replace(/\s*'\s*/g,"'").replace(/\s+/g,' ').trim();
+ s=String(s).toLowerCase().normalize('NFC').replace(/[’‘`]/g,"'").replace(/(^|[^a-zàèìòù])mi?o(?=$|[^a-zàèìòù])/g,'$1me').replace(/[«»"“”.,;:!?…()\-]/g,' ').replace(/\s*'\s*/g,"'").replace(/\s+/g,' ').trim();
  return strip?s.normalize('NFD').replace(/[\u0300-\u036f]/g,''):s;
 }
 function judge(ans,sent){
@@ -592,12 +592,12 @@ function vLesson(){
   <div>${L.text.map(([e,f])=>`<div class="sent">${playBtn(E(e))}<div><span class="para">${esc(E(e))}</span>${ss.fr?`<small>${esc(f)}</small>`:''}</div></div>`).join('')}</div>
   <button class="btn alt" data-a="frtoggle">${ss.fr?'Masquer la traduction':'Afficher la traduction'}</button><button class="btn" data-a="next">Répondre aux questions</button>`;
  }else if(st.t==='audio'){
-  h=`<p class="lab">Écoute</p><h2>${esc(L.title.replace(/^Écoute : /,''))}</h2><p class="note">Écoute la scène sans lire, autant de fois que tu veux, puis réponds aux questions. La transcription vient après.</p>
+  h=`<p class="lab">Écoute</p><h2>${esc(L.title.replace(/^Écoute : /,''))}</h2>${L.scene?`<p class="note scene">${esc(L.scene)}</p>`:''}<p class="note">Écoute la scène sans lire, autant de fois que tu veux, puis réponds aux questions. La transcription vient après.</p>
   <button class="play big" data-a="scene" aria-label="Écouter la scène">${ICON}</button><p class="note" style="text-align:center">${L.d.length} répliques · ${[...new Set(L.d.map(l=>l[0]))].length} personnes</p>
   <button class="btn" data-a="next">Répondre aux questions</button>`;
  }else if(st.t==='dialogue'){
   const first=L.d[0][0];
-  h=`<p class="lab">${st.tr?'Transcription':'Dialogue'}</p><h2>${st.first?'Lis la scène':st.tr?'Relis en écoutant':'La scène complète'}</h2>${AUD()?'<button class="btn" data-a="scene">Écouter la scène</button>':''}
+  h=`<p class="lab">${st.tr?'Transcription':'Dialogue'}</p><h2>${st.first?'Lis la scène':st.tr?'Relis en écoutant':'La scène complète'}</h2>${L.scene?`<p class="note scene">${esc(L.scene)}</p>`:''}${AUD()?'<button class="btn" data-a="scene">Écouter la scène</button>':''}
   <div class="duo">${L.d.map((l,k)=>`<div class="line${l[0]===first?'':' r'}${ss.now===k?' now':''}" id="l${k}"><span class="who">${esc(l[0])}</span><span class="en">${esc(E(l[1]))}</span>${ss.fr?`<small>${esc(l[2])}</small>`:''}</div>`).join('')}</div>
   <button class="btn alt" data-a="frtoggle">${ss.fr?'Masquer la traduction':'Afficher la traduction'}</button><button class="btn" data-a="next">${st.first?'Répondre aux questions':st.tr?'Continuer':'Terminer'}</button>`;
  }else{
@@ -782,7 +782,7 @@ function webDictation(){
  return api;
 }
 if(!window.claude){
- window.POLY_VER='1aae6b1551';
+ window.POLY_VER='6c6bb5d62d';
  const w=webDictation();
  if(w){D=w;
   w.onPartial(({text})=>{V.ss.part=text;const h=document.getElementById('heard');if(h)h.textContent='Entendu : '+((V.ss.heard||'')+' '+text).trim();else render()});
