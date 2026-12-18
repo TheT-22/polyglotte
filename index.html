@@ -264,30 +264,35 @@ async function initDb(){
 }
 
 /* ---------- Audio ---------- */
-let TTS=null,D=null;
+let TTS=null,D=null,TTSspoke=0;
 const rate=()=>CP()&&CP().opts.slow?0.8:1;
 const NOVELTY=/^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Ralph|Kathy|Eddy|Flo|Grandma|Grandpa|Grand-mère|Grand-père|Nonna|Nonno|Reed|Rocko|Sandy|Shelley)\b/i;
-function vScore(v){const n=v.name||'';let k=0;if(NOVELTY.test(n))k-=100;if(/premium/i.test(n))k+=40;if(/enhanced|améliorée|amélioré|migliorat|natural|neural|siri/i.test(n))k+=30;if(/google|microsoft.*online/i.test(n))k+=20;if(/compact/i.test(n))k-=10;if(v.localService===false)k+=3;return k}
+function vScore(v){const n=v.name||'';let k=0;if(NOVELTY.test(n))k-=100;if(/premium/i.test(n))k+=40;if(/enhanced|améliorée|amélioré|migliorat|natural|neural/i.test(n))k+=30;if(/siri/i.test(n))k-=50;if(/google|microsoft.*online/i.test(n))k+=20;if(/compact/i.test(n))k-=10;if(v.localService===false)k+=3;return k}
 function voicesFor(lg){
  if(!window.speechSynthesis)return [];
  const vs=speechSynthesis.getVoices(),re=new RegExp('^'+lg.replace('-','[-_]'),'i'),re2=new RegExp('^'+lg.slice(0,2),'i');
  let l=vs.filter(x=>re.test(x.lang));if(!l.length)l=vs.filter(x=>re2.test(x.lang));
- return l.filter(v=>!NOVELTY.test(v.name)).sort((a,b)=>vScore(b)-vScore(a)||(re.test(b.lang)-re.test(a.lang)));
+ const bad=vBad();return l.filter(v=>!NOVELTY.test(v.name)&&!bad.includes(v.voiceURI)).sort((a,b)=>vScore(b)-vScore(a)||(re.test(b.lang)-re.test(a.lang)));
 }
+function vBad(){try{return JSON.parse(localStorage.getItem('polyglotte-voix-ko')||'[]')}catch(e){return []}}
+function markBad(v){try{const b=vBad();if(v&&!b.includes(v.voiceURI)){b.push(v.voiceURI);localStorage.setItem('polyglotte-voix-ko',JSON.stringify(b))}}catch(e){}}
 function vPref(){try{return JSON.parse(localStorage.getItem('polyglotte-voix')||'{}')}catch(e){return {}}}
 function setVPref(lg,uri){try{const p=vPref();if(uri)p[lg]=uri;else delete p[lg];localStorage.setItem('polyglotte-voix',JSON.stringify(p))}catch(e){}}
 function pickVoices(lg){
  const l=voicesFor(lg),pref=vPref()[lg],u=l.find(v=>v.voiceURI===pref);
  return u?[u,...l.filter(v=>v!==u)]:l;
 }
-function synth(list,who){
- try{if(!window.speechSynthesis)return;speechSynthesis.cancel();
-  const lg=LANG(),vs=pickVoices(lg),top=vs.length?vScore(vs[0]):0,good=vs.filter(v=>vScore(v)>=top-15);
-  const names=who?[...new Set(who)]:[];
+let UTT=[];
+function audioSession(){try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}}
+function synth(list,who,plain){
+ try{if(!window.speechSynthesis)return;audioSession();speechSynthesis.cancel();
+  const lg=LANG(),vs=plain?[]:pickVoices(lg),top=vs.length?vScore(vs[0]):0,good=vs.filter(v=>vScore(v)>=top-15);
+  const names=who?[...new Set(who)]:[];let started=false,first=null;UTT=[];
   list.forEach((t,k)=>{const u=new SpeechSynthesisUtterance(t);u.lang=lg;u.rate=rate()*(curLang()==='co'?0.9:0.95);
-   const i=who?names.indexOf(who[k]):0;const v=good.length?good[i%good.length]:vs[0];if(v)u.voice=v;
+   const i=who?names.indexOf(who[k]):0;const v=good.length?good[i%good.length]:vs[0];if(v)u.voice=v;if(!first)first=v;
    if(who&&good.length<2&&i%2)u.pitch=0.85;
-   speechSynthesis.speak(u)});
+   u.onstart=()=>{started=true};UTT.push(u);speechSynthesis.speak(u)});
+  if(first)setTimeout(()=>{if(!started&&UTT.length&&UTT[0].voice===first){markBad(first);synth(list,who,true)}},2200);
  }catch(e){}
 }
 /* Voix approchée du corse : une voix italienne lit une transcription qui applique
@@ -316,14 +321,14 @@ function coToIt(t){
 }
 function say(t){
  if(!AUD())return;
- if(curLang()==='co'){const x=coToIt(t);if(TTS){TTS.speak(x,{language:'it',rate:rate()*0.92}).catch(e=>{if(e&&e.code==='not_granted'){TTS=null;synth([x])}});return}synth([x]);return}
+ if(curLang()==='co'){const x=coToIt(t);if(TTS){const t0=Date.now();TTS.speak(x,{language:'it',rate:rate()*0.92}).catch(e=>{if(e&&e.code==='not_granted')TTS=null;if(TTSspoke<t0)synth([x])});return}synth([x]);return}
  if(TTS){TTS.speak(t,{language:LANG(),rate:rate()}).catch(e=>{if(e&&e.code==='not_granted'){TTS=null;synth([t])}});return}
  synth([t]);
 }
 function sayDialogue(L){
  if(!AUD())return;
   const who=[...new Set(L.d.map(l=>l[0]))],VO=['airy','rounded','glassy','buttery'];
- if(curLang()==='co'){const xs=L.d.map(l=>coToIt(l[1]));if(TTS){TTS.speak(L.d.map((l,k)=>({text:xs[k],voice:VO[who.indexOf(l[0])%4],language:'it',rate:rate()*0.92,id:'l'+k}))).catch(e=>{if(e&&e.code==='not_granted'){TTS=null;synth(xs,L.d.map(l=>l[0]))}});return}synth(xs,L.d.map(l=>l[0]));return}
+ if(curLang()==='co'){const xs=L.d.map(l=>coToIt(l[1]));if(TTS){const t0=Date.now();TTS.speak(L.d.map((l,k)=>({text:xs[k],voice:VO[who.indexOf(l[0])%4],language:'it',rate:rate()*0.92,id:'l'+k}))).catch(e=>{if(e&&e.code==='not_granted')TTS=null;if(TTSspoke<t0)synth(xs,L.d.map(l=>l[0]))});return}synth(xs,L.d.map(l=>l[0]));return}
  if(TTS){TTS.speak(L.d.map((l,k)=>({text:E(l[1]),voice:VO[who.indexOf(l[0])%4],language:LANG(),rate:rate(),id:'l'+k}))).catch(e=>{if(e&&e.code==='not_granted'){TTS=null;synth(L.d.map(l=>E(l[1])))}});return}
  synth(L.d.map(l=>E(l[1])),L.d.map(l=>l[0]));
 }
@@ -496,7 +501,7 @@ function vVoix(){
  return `<p class="grp">Voix de lecture</p><div class="list"><label class="sel"><span><b>Voix ${lg.startsWith('it')?'italienne utilisée pour le corse':'anglaise'}</b><small>La meilleure voix est choisie d’office ; tu peux en préférer une autre.</small></span>
  <select id="vsel">${vs.map(v=>`<option value="${esc(v.voiceURI)}"${cur&&v.voiceURI===cur.voiceURI?' selected':''}>${esc(v.name)}${vScore(v)>=30?' ★':''}</option>`).join('')}</select></label>
  <button class="btn alt" data-a="vtest">Écouter cette voix</button></div>
- <p class="note">${ios?'Pour une voix bien plus naturelle sur iPhone : Réglages › Accessibilité › Contenu énoncé › Voix › '+(lg.startsWith('it')?'Italien':'Anglais')+', puis télécharge une voix « améliorée » ou « premium »'+(lg.startsWith('it')?' (par exemple Alice ou Federica)':'')+'. Elle apparaîtra ici avec une étoile.':'Les voix marquées d’une étoile sont les plus naturelles. Ton système peut en proposer d’autres à télécharger dans ses réglages de synthèse vocale.'}</p>`;
+ <p class="note">${ios?'Aucun son ? Vérifie que l’iPhone n’est pas en mode silencieux. '+'Pour une voix bien plus naturelle sur iPhone : Réglages › Accessibilité › Contenu énoncé › Voix › '+(lg.startsWith('it')?'Italien':'Anglais')+', puis télécharge une voix « améliorée » ou « premium »'+(lg.startsWith('it')?' (par exemple Alice ou Federica)':'')+'. Elle apparaîtra ici avec une étoile.':'Les voix marquées d’une étoile sont les plus naturelles. Ton système peut en proposer d’autres à télécharger dans ses réglages de synthèse vocale.'}</p>`;
 }
 function vOpts(){
  const o=V.draft.opts,groups=['Contenu','Confort'],any=['grammar','quiz','listen','write','speak','dialogue'].some(k=>o[k]);
@@ -789,7 +794,7 @@ function start(d){
  initDb();
  const c=window.claude;
  if(c&&c.use){
-  c.use('tts').then(t=>{if(!t)return;TTS=t;try{t.onLine(({id})=>{if(V.name==='lesson'&&id){V.ss.now=+String(id).slice(1);document.querySelectorAll('.line').forEach(el=>el.classList.toggle('now',el.id===id))}});t.onState(({state})=>{if(state==='idle'){V.ss.now=null;document.querySelectorAll('.line.now').forEach(el=>el.classList.remove('now'))}})}catch(e){}}).catch(()=>{});
+  c.use('tts').then(t=>{if(!t)return;TTS=t;try{t.onLine(({id})=>{if(V.name==='lesson'&&id){V.ss.now=+String(id).slice(1);document.querySelectorAll('.line').forEach(el=>el.classList.toggle('now',el.id===id))}});t.onState(({state})=>{if(state==='speaking')TTSspoke=Date.now();if(state==='idle'){V.ss.now=null;document.querySelectorAll('.line.now').forEach(el=>el.classList.remove('now'))}})}catch(e){}}).catch(()=>{});
   c.use('dictation').then(x=>{if(!x)return;D=x;
    x.onPartial(({text})=>{V.ss.part=text;const h=document.getElementById('heard');if(h)h.textContent='Entendu : '+((V.ss.heard||'')+' '+text).trim();else render()});
    x.onFinal(({text})=>{V.ss.heard=((V.ss.heard||'')+' '+text).trim();V.ss.part='';render()});
@@ -814,7 +819,7 @@ function webDictation(){
  return api;
 }
 if(!window.claude){
- window.POLY_VER='736ffc2f43';
+ window.POLY_VER='593a005e97';
  const w=webDictation();
  if(w){D=w;
   w.onPartial(({text})=>{V.ss.part=text;const h=document.getElementById('heard');if(h)h.textContent='Entendu : '+((V.ss.heard||'')+' '+text).trim();else render()});
