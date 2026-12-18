@@ -435,10 +435,11 @@ function vProgress(){
   <p class="grp">Révisions</p><div class="stats"><div class="stat"><b>${C.length}</b><span>phrases dans tes révisions</span></div><div class="stat"><b>${solid}</b><span>bien ancrées (revues plusieurs fois sans erreur)</span></div><div class="stat"><b>${due}</b><span>à revoir aujourd’hui</span>${due?`<button class="btn" data-a="review" data-v="${esc(l)}">Réviser</button>`:''}</div></div></section>`};
  return hero(`<div class="top"><p class="brand">Polyglotte</p><button class="ghost" data-a="home">Accueil</button></div><p>Ton suivi</p><h1>Ta progression</h1><p>${totDone} unité${totDone>1?'s':''} terminée${totDone>1?'s':''} · ${totCards} phrase${totCards>1?'s':''} en révision</p>`)+
  (langs.length?langs.map(sec).join(''):`<section class="wrap"><p class="note">Aucun apprentissage pour l’instant.</p><div class="actions" style="margin-top:12px"><button class="btn" data-a="new">Commencer un apprentissage</button></div></section>`)+
+ (window.claude?`<section class="wrap"><h2>Sauvegarde</h2><p class="note">${REF?'Ta progression est enregistrée automatiquement sur ton compte.':'Ta progression est gardée dans ce navigateur.'} L’export et l’import d’une sauvegarde sont disponibles dans l’appli installée sur iPhone ou Mac.</p></section>`:
  `<section class="wrap"><h2>Sauvegarde</h2><p class="note">Ta progression est enregistrée sur cet appareil. Exporte-la dans un fichier pour la garder en sécurité ou la transférer sur un autre appareil, puis importe ce fichier là où tu veux la retrouver.</p>
  <p class="note" style="margin-top:6px">${S.lastExport?'Dernière sauvegarde : '+esc(frDate(S.lastExport)):'Aucune sauvegarde pour l’instant.'}</p>
  <div class="actions" style="margin-top:12px"><button class="btn" data-a="export">Exporter ma progression</button><button class="btn alt" data-a="import">Importer une sauvegarde</button></div>
- <input type="file" id="imp" accept=".json,application/json" hidden>${V.msg?`<p class="note" role="status" style="margin-top:10px">${esc(V.msg)}</p>`:''}</section>`;
+ <input type="file" id="imp" accept=".json,application/json" hidden>${V.msg?`<p class="note" role="status" style="margin-top:10px">${esc(V.msg)}</p>`:''}</section>`);
 }
 function vImport(){
  const x=V.imp,cs=x.state.courses,nd=Object.values(x.state.data).reduce((a,d)=>a+Object.keys(d.done).length,0),nc=Object.values(x.state.data).reduce((a,d)=>a+Object.keys(d.cards).length,0);
