@@ -1,7 +1,7 @@
 /* Service worker : garde l’application en cache pour l’utiliser hors ligne.
    Une nouvelle version s’installe en arrière-plan et n’est activée que lorsque l’utilisateur appuie sur « Mettre à jour ». */
 const CACHE='polyglotte-6fd8157e68';
-const CORE=['./','index.html','packs/en.json','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/apple-touch-icon.png'];
+const CORE=['./','index.html','packs/en.json','manifest.webmanifest','icons/icon-192-violet.png','icons/icon-512-violet.png','icons/icon-maskable-512-violet.png','icons/apple-touch-icon-violet.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE.map(f=>new Request(f,{cache:'reload'})))))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&k!=='polyglotte-polices').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('message',e=>{if(e.data==='skipWaiting')self.skipWaiting()});
