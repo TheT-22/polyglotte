@@ -52,6 +52,7 @@ section h2{font-size:24px;margin-bottom:12px}
 .stat b{font-size:42px;line-height:1}
 .stat span{color:var(--mute);font-size:15px}
 .stat .btn{min-height:44px;font-size:15px}
+.stat:only-child,.stat:nth-child(3):last-child{grid-column:1/-1}
 .list{display:grid;gap:8px;padding:0;margin:0;list-style:none}
 .row{display:flex;gap:14px;align-items:center;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);width:100%;text-align:left}
 .row:disabled{cursor:default}
@@ -78,6 +79,25 @@ section h2{font-size:24px;margin-bottom:12px}
 .sw[aria-checked=true] i{background:var(--red)}
 .sw[aria-checked=true] i::after{transform:translateX(20px)}
 .grp{color:var(--mute);font-weight:700;font-size:15px;margin:18px 0 8px}
+.top .btns{display:flex;gap:8px}
+.course{display:grid;gap:12px;padding:14px;border:1.5px solid var(--line);border-radius:16px;background:var(--bg)}
+.course .open{display:flex;gap:14px;align-items:center;background:none;border:0;padding:0;text-align:left;width:100%}
+.course .open small{display:block;color:var(--mute);font-size:14px}
+.course .pct{margin-left:auto;font-weight:800;font-size:22px;white-space:nowrap}
+.course .btn{min-height:46px}
+.mini{height:8px;background:var(--soft);border-radius:999px;overflow:hidden}
+.mini i{display:block;height:100%;background:var(--red);border-radius:999px}
+.mini.ok i{background:var(--ok)}
+.lvrow{display:grid;gap:8px;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px}
+.lvrow.cur{border-color:var(--red)}
+.lvrow .hd{display:flex;gap:10px;align-items:baseline}
+.lvrow .hd b{font-size:20px;color:var(--red)}
+.lvrow .hd span{color:var(--mute);font-size:14px}
+.lvrow .hd em{margin-left:auto;font-style:normal;font-weight:700;white-space:nowrap}
+.badge{font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;background:var(--soft);color:var(--mute)}
+.badge.ok{background:color-mix(in srgb,var(--ok) 16%,var(--bg));color:var(--ok)}
+.badge.on{background:color-mix(in srgb,var(--red) 14%,var(--bg));color:var(--red)}
+.big{font-size:20px;font-weight:800}
 </style>
 <style>
 .bar{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:12px;padding:8px 0;z-index:2}
@@ -141,13 +161,22 @@ const KIND={g:'Grammaire',vocab:'Vocabulaire',read:'Lecture',listen:'Écoute',te
 const US_MAP={'a flat to rent':'an apartment for rent','flat to rent':'apartment for rent','at the weekend':'on the weekend','ground floor':'first floor','first floor':'second floor','second floor':'third floor','third floor':'fourth floor','fourth floor':'fifth floor','a flat':'an apartment','flats':'apartments','flat':'apartment','holidays':'vacations','holiday':'vacation','mum':'mom','mums':'moms','jumper':'sweater','trousers':'pants','motorway':'highway','car park':'parking lot','the underground':'the subway','rubbish':'garbage','bins':'trash cans','bookshop':'bookstore','chemist’s':'drugstore','to the cinema':'to the movies','cinema':'movie theater','films':'movies','film':'movie','football':'soccer','return ticket':'round-trip ticket','autumn':'fall','maths':'math','mobile phone':'cell phone','timetable':'schedule','garden':'yard','colours':'colors','colour':'color','favourite':'favorite','neighbours':'neighbors','neighbour':'neighbor','centre':'center','theatre':'theater','travelling':'traveling','travelled':'traveled','cancelled':'canceled','grey':'gray','learnt':'learned','programme':'program','apologise':'apologize','realise':'realize','organise':'organize','recognise':'recognize','summarise':'summarize','criticised':'criticized','emphasise':'emphasize','prioritise':'prioritize','specialise':'specialize','analyse':'analyze','minimise':'minimize','maximise':'maximize','criticise':'criticize','realised':'realized','organised':'organized','recognised':'recognized','apologised':'apologized','defence':'defense','offence':'offense','licence':'license','practise':'practice','catalogue':'catalog','cheque':'check','labour':'labor','behaviour':'behavior','honour':'honor','humour':'humor','rumour':'rumor','favour':'favor','tyre':'tire','petrol':'gas','aluminium':'aluminum','jewellery':'jewelry','pyjamas':'pajamas','sceptic':'skeptic','sceptics':'skeptics','sceptical':'skeptical','programmes':'programs','levelled':'leveled','modelling':'modeling','enrol':'enroll'};
 const US_RE=new RegExp('\\b('+Object.keys(US_MAP).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')\\b','gi');
 const toUS=t=>String(t).replace(US_RE,m=>{const r=US_MAP[m.toLowerCase()];return m[0]===m[0].toUpperCase()&&m[0]!==m[0].toLowerCase()?r[0].toUpperCase()+r.slice(1):r});
-const isUS=()=>!!(S.profile&&S.profile.opts&&S.profile.opts.variant==='us');
+const isUS=()=>{const c=CP();return !!(c&&c.opts&&c.opts.variant==='us')};
 const E=t=>isUS()?toUS(t):t;
 const LANG=()=>isUS()?'en-US':'en-GB';
 const GAP=[0,1,2,4,8,16];
 
 /* ---------- État ---------- */
-let S={v:2,profile:null,cards:{},done:{},updated:0};
+let S={v:3,courses:[],active:null,data:{},updated:0};
+const CP=()=>(S.courses||[]).find(c=>c.id===S.active)||null;
+const HAS=()=>!!(S.courses&&S.courses.length);
+const dataOf=l=>{S.data=S.data||{};const d=S.data[l]=S.data[l]||{};d.cards=d.cards||{};d.done=d.done||{};d.passed=d.passed||{};return d};
+const DT=()=>dataOf((CP()||{lang:'en'}).lang);
+const LNAMES={en:'Anglais',es:'Espagnol',it:'Italien',de:'Allemand',pt:'Portugais',co:'Corse'};
+const lname=l=>PACK&&l===PACK.lang?PACK.name:(LNAMES[l]||String(l).toUpperCase());
+const packFor=l=>PACK&&PACK.lang===l?PACK:null;
+function courseStats(c){const pk=packFor(c.lang),ls=pk?(pk.levels[c.level]||[]):[],dn=dataOf(c.lang).done,n=ls.filter(x=>dn[x.id]).length;return {n,tot:ls.length,pct:ls.length?Math.round(n/ls.length*100):0,next:ls.find(x=>!dn[x.id])||null}}
+const newId=()=>'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 let V={name:'home'};
 const app=document.getElementById('app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -171,15 +200,15 @@ async function initDb(){
   const ref=db.doc('data/users/'+id+'/state');
   const snap=await Promise.race([ref.get(),new Promise((_,j)=>setTimeout(()=>j('timeout'),10000))]);
   if(snap.exists){const d=migrate(JSON.parse(JSON.stringify(snap.data())));
-   if((d.updated||0)>(S.updated||0)){S=d;if(V.name!=='lesson'){V=S.profile?{name:'home'}:{name:'lang'}}render()}
-   REF=ref;if((S.updated||0)>(d.updated||0)||snap.data().v===1)push();
-  }else if(!(snap.metadata&&snap.metadata.fromCache)){REF=ref;if(S.profile)push()}
+   if((d.updated||0)>(S.updated||0)){S=d;if(V.name!=='lesson'){V={name:'home'}}render()}
+   REF=ref;if((S.updated||0)>(d.updated||0)||(snap.data().v||0)<3)push();
+  }else if(!(snap.metadata&&snap.metadata.fromCache)){REF=ref;if(HAS())push()}
  }catch(e){}
 }
 
 /* ---------- Audio ---------- */
 let TTS=null,D=null;
-const rate=()=>S.profile&&S.profile.opts.slow?0.8:1;
+const rate=()=>CP()&&CP().opts.slow?0.8:1;
 function synth(list){
  try{if(!window.speechSynthesis)return;speechSynthesis.cancel();
   const vs=speechSynthesis.getVoices(),lg=LANG(),re=new RegExp('^'+lg.replace('-','[-_]'),'i');const v=vs.find(x=>re.test(x.lang))||vs.find(x=>/^en/i.test(x.lang));
@@ -215,12 +244,12 @@ function judge(ans,sent){
 /* ---------- Programme ---------- */
 const lessonOf=lid=>LESSONS[lid];
 const levelOf=lid=>lid.split('-')[0];
-function grade(lid,i,ok){const id=lid+'-'+i;const c=S.cards[id]||{b:0};c.b=ok?Math.min(c.b+1,5):1;c.due=addDays(GAP[c.b]);S.cards[id]=c}
-function dueCards(){const t=today();return Object.keys(S.cards).filter(k=>S.cards[k].due<=t)}
+function grade(lid,i,ok){const C=DT().cards,id=lid+'-'+i;const c=C[id]||{b:0};c.b=ok?Math.min(c.b+1,5):1;c.due=addDays(GAP[c.b]);C[id]=c}
+function dueCards(l){const C=dataOf(l||(CP()||{lang:'en'}).lang).cards,t=today();return Object.keys(C).filter(k=>C[k].due<=t)}
 function buildLesson(lid){
  const L=lessonOf(lid),k=L.kind||'g';
  if(k==='test')return buildTest(lid);
- const o=S.profile.opts,n=o.short?2:3,idx=shuffle(L.s.map((_,i)=>i));
+ const o=CP().opts,n=o.short?2:3,idx=shuffle(L.s.map((_,i)=>i));
  const pick=j0=>{const a=[];for(let j=0;j<n;j++)a.push(idx[(j0*n+j)%idx.length]);return a};
  const quiz=(all)=>(all?L.q:L.q.slice(0,o.short?2:4)).forEach((_,q)=>st.push({t:'quiz',lid,q,o:shuffle(L.q[q][1].map((_,j)=>j))}));
  const st=[];
@@ -239,7 +268,7 @@ function buildLesson(lid){
  V={name:'lesson',lid,steps:st,i:0,ss:{},ok:0,tot:0};
 }
 function buildTest(lid){
- const lv=levelOf(lid),ls=PACK.levels[lv].filter(x=>(x.kind||'g')!=='test'),o=S.profile.opts;
+ const lv=levelOf(lid),ls=PACK.levels[lv].filter(x=>(x.kind||'g')!=='test'),o=CP().opts;
  const qs=shuffle(ls.filter(x=>x.kind!=='read'&&x.kind!=='listen'&&x.q).flatMap(x=>x.q.map((_,q)=>({lid:x.id,q})))).slice(0,12);
  const ss=shuffle(ls.flatMap(x=>x.s.map((_,s)=>({lid:x.id,s})))).slice(0,8);
  const st=[...qs.map(x=>({t:'quiz',lid:x.lid,q:x.q,o:shuffle(lessonOf(x.lid).q[x.q][1].map((_,j)=>j))})),
@@ -247,7 +276,7 @@ function buildTest(lid){
  V={name:'lesson',lid,test:true,steps:[...shuffle(st),{t:'done',lid}],i:0,ss:{},ok:0,tot:0};
 }
 function buildReview(){
- const o=S.profile.opts,ids=shuffle(dueCards()).slice(0,o.short?6:12);
+ const o=CP().opts,ids=shuffle(dueCards()).slice(0,o.short?6:12);
  const st=ids.map((id,k)=>{const p=id.lastIndexOf('-'),lid=id.slice(0,p),s=+id.slice(p+1);
   const t=o.write&&o.speak?(k%2?'speak':'write'):o.write?'write':o.speak?'speak':'flash';return {t,lid,s}});
  st.push({t:'done',lid:null});
@@ -257,17 +286,18 @@ function buildReview(){
 /* ---------- Vues ---------- */
 function hero(inner){return `<header class="hero"><div class="wrap">${inner}</div></header>`}
 function vLang(){
- return hero(`<div class="top"><p class="brand">Polyglotte</p>${S.profile?'<button class="ghost" data-a="home">Annuler</button>':''}</div><p>Étape 1 sur 3</p><h1>Quelle langue veux-tu apprendre ?</h1>`)+
+ const cur=S.courses.filter(c=>c.lang==='en').map(c=>c.level).sort();
+ return hero(`<div class="top"><p class="brand">Polyglotte</p>${HAS()?'<button class="ghost" data-a="home">Annuler</button>':''}</div><p>Nouvel apprentissage · étape 1 sur 3</p><h1>Quelle langue veux-tu apprendre ?</h1>`)+
  `<section class="wrap"><div class="list">
-  <button class="row on" data-a="lang" data-v="en"><span class="num">EN</span><span><b>Anglais</b><small>Six niveaux, de A1 à C2</small></span><span class="tag">Choisir</span></button>
+  <button class="row on" data-a="lang" data-v="en"><span class="num">EN</span><span><b>Anglais</b><small>${cur.length?'En cours : '+esc(cur.join(', '))+' · tu peux ajouter un autre niveau':'Six niveaux, de A1 à C2'}</small></span><span class="tag">Choisir</span></button>
   ${OTHER.map(l=>`<button class="row" disabled><span class="num">${esc(l.slice(0,2).toUpperCase())}</span><span><b>${esc(l)}</b><small>Pack de base à venir</small></span><span class="tag">Bientôt</span></button>`).join('')}
   <button class="row" disabled><span class="num">+</span><span><b>Importer un pack de langue</b><small>Corse, breton, basque… à partir d’un fichier</small></span><span class="tag">Bientôt</span></button>
  </div></section>`;
 }
 function vLevel(){
  const cur=V.draft.level;
- return hero(`<div class="top"><p class="brand">Polyglotte</p><button class="ghost" data-a="${V.edit?'home':'toLang'}">${V.edit?'Annuler':'Retour'}</button></div>${V.edit?'':'<p>Étape 2 sur 3</p>'}<h1>Ton niveau de départ</h1><p>Les premières leçons s’adaptent au niveau choisi. Tu pourras le changer à tout moment.</p>`)+
- `<section class="wrap"><div class="levels">${LEVELS.map(([c,n,d])=>`<button class="lv${cur===c?' sel':''}" data-a="level" data-v="${c}" aria-pressed="${cur===c}"><b>${c}</b><span>${n}</span><small>${d}</small></button>`).join('')}</div>
+ return hero(`<div class="top"><p class="brand">Polyglotte</p><button class="ghost" data-a="${V.edit?'home':'toLang'}">${V.edit?'Annuler':'Retour'}</button></div>${V.edit?'':'<p>Nouvel apprentissage · étape 2 sur 3</p>'}<h1>Ton niveau de départ</h1><p>Les premières leçons s’adaptent au niveau choisi. Tu pourras le changer à tout moment.</p>`)+
+ `<section class="wrap"><div class="levels">${LEVELS.map(([c,n,d])=>{const ex=!V.edit&&S.courses.find(x=>x.lang===V.draft.lang&&x.level===c);return `<button class="lv${cur===c?' sel':''}" data-a="level" data-v="${c}" aria-pressed="${cur===c}"><b>${c}</b><span>${n}</span><small>${ex?'Déjà en cours : tu le retrouveras tel quel':d}</small></button>`}).join('')}</div>
  <div class="actions" style="margin-top:16px"><button class="btn alt" data-a="test">Je ne connais pas mon niveau : test rapide (10 questions)</button></div></section>`;
 }
 function vTest(){
@@ -285,22 +315,23 @@ function vTest(){
 }
 function vOpts(){
  const o=V.draft.opts,groups=['Contenu','Confort'],any=['grammar','quiz','listen','write','speak','dialogue'].some(k=>o[k]);
- return hero(`<div class="top"><p class="brand">Polyglotte</p><button class="ghost" data-a="${V.edit?'home':'toLevel'}">${V.edit?'Annuler':'Retour'}</button></div>${V.edit?'':'<p>Étape 3 sur 3</p>'}<h1>Compose ton programme</h1><p>Active seulement ce qui t’intéresse. Chaque leçon est construite avec ces réglages.</p>`)+
+ return hero(`<div class="top"><p class="brand">Polyglotte</p><button class="ghost" data-a="${V.edit?'home':'toLevel'}">${V.edit?'Annuler':'Retour'}</button></div>${V.edit?'<p>'+esc(lname(V.draft.lang))+' · '+esc(V.draft.level)+'</p>':'<p>Nouvel apprentissage · étape 3 sur 3</p>'}<h1>${V.edit?'Réglages de cet apprentissage':'Compose ton programme'}</h1><p>Active seulement ce qui t’intéresse. Chaque leçon est construite avec ces réglages.</p>`)+
  `<section class="wrap">${groups.map(g=>`<p class="grp">${g}</p><div class="list">${OPTS.filter(x=>x[3]===g).map(([k,l,d])=>`<button class="sw" role="switch" aria-checked="${!!o[k]}" data-a="opt" data-v="${k}"><span><b>${l}</b><small>${d}</small></span><i></i></button>`).join('')}</div>`).join('')}
  <p class="grp">Anglais de référence</p><div class="langs"><button class="lang${o.variant!=='us'?' on':''}" data-a="variant" data-v="uk" aria-pressed="${o.variant!=='us'}">Britannique</button><button class="lang${o.variant==='us'?' on':''}" data-a="variant" data-v="us" aria-pressed="${o.variant==='us'}">Américain</button></div>
  <p class="note" style="margin-top:8px">Le cours est rédigé en anglais britannique. En américain, l’orthographe, le vocabulaire courant (apartment, vacation…), la numérotation des étages et la voix sont adaptés. À l’écrit, les deux variantes sont toujours acceptées.</p>
  <div class="actions" style="margin-top:20px">${any?'':'<p class="note">Sans exercice, la leçon se limite à la découverte des phrases.</p>'}
  ${V.edit?`<button class="btn alt" data-a="toLevelEdit">Changer de niveau (actuel : ${V.draft.level})</button>`:''}
- <button class="btn" data-a="finish">${V.edit?'Enregistrer':'Créer mon programme'}</button></div></section>`;
+ <button class="btn" data-a="finish">${V.edit?'Enregistrer':'Créer mon programme'}</button>
+ ${V.edit?(V.rm?'<p class="note">Ta progression et tes révisions sont conservées : si tu reprends ce niveau plus tard, tu repartiras où tu en étais.</p><button class="btn alt" data-a="remove">Confirmer : retirer de l’accueil</button>':'<button class="btn alt" data-a="remove">Retirer cet apprentissage de l’accueil</button>'):''}</div></section>`;
 }
-function vHome(){
- const P=S.profile,o=P.opts,due=dueCards().length,learnt=Object.keys(S.cards).length;
+function vCourse(){
+ const P=CP(),o=P.opts,due=dueCards().length,learnt=Object.keys(DT().cards).length;
  const bl=V.lv&&PACK.levels[V.lv]?V.lv:P.level,list=PACK.levels[P.level]||[],path=PACK.levels[bl]||[];
- const next=list.find(L=>!S.done[L.id]),allDone=!next,L=next||list[list.length-1];
+ const next=list.find(L=>!DT().done[L.id]),allDone=!next,L=next||list[list.length-1];
  const nextLv=LEVELS[LEVELS.findIndex(x=>x[0]===P.level)+1];
- const doneIn=lv=>(PACK.levels[lv]||[]).filter(x=>S.done[x.id]).length;
- const LK=L.kind||'g',chips=(LK==='g'||LK==='vocab'?[['grammar',LK==='vocab'?'Fiche':'Grammaire'],['quiz','QCM'],['listen','Écoute'],['write','Écriture'],['speak','Oral'],['dialogue','Dialogue']].filter(x=>o[x[0]]).map(x=>x[1]):LK==='test'?['20 questions','70 % pour valider']:[KIND[LK],'Compréhension','Phrases clés']).map(x=>`<span>${x}</span>`).join(''),PS=S.passed||{};
- return hero(`<div class="top"><p class="brand">Polyglotte</p><button class="ghost" data-a="settings">Réglages</button></div>
+ const doneIn=lv=>(PACK.levels[lv]||[]).filter(x=>DT().done[x.id]).length;
+ const LK=L.kind||'g',chips=(LK==='g'||LK==='vocab'?[['grammar',LK==='vocab'?'Fiche':'Grammaire'],['quiz','QCM'],['listen','Écoute'],['write','Écriture'],['speak','Oral'],['dialogue','Dialogue']].filter(x=>o[x[0]]).map(x=>x[1]):LK==='test'?['20 questions','70 % pour valider']:[KIND[LK],'Compréhension','Phrases clés']).map(x=>`<span>${x}</span>`).join(''),PS=DT().passed||{};
+ return hero(`<div class="top"><p class="brand">Polyglotte</p><div class="btns"><button class="ghost" data-a="home">Accueil</button><button class="ghost" data-a="settings">Réglages</button></div></div>
  <p>${esc(PACK.name)}${isUS()?' américain':''} · niveau ${esc(P.level)} · ${allDone?'niveau terminé':KIND[LK].toLowerCase()+' · unité '+(list.indexOf(L)+1)+' sur '+list.length}</p><h1>${esc(L.title)}</h1><p>${esc(L.goal)}</p>
  <div class="chips">${chips||'<span>Découverte des phrases</span>'}</div>
  ${allDone&&nextLv?`<button class="cta" data-a="levelup" data-v="${nextLv[0]}">Passer au niveau ${nextLv[0]}</button>`:`<button class="cta" data-a="go" data-v="${esc(L.id)}">${allDone?'Refaire la leçon':'Commencer la leçon'}</button>`}`)+
@@ -310,10 +341,40 @@ function vHome(){
  </div></section>
  <section class="wrap"><h2>Parcours ${esc(bl)}</h2>
  <div class="langs" style="margin-bottom:14px">${LEVELS.map(([c])=>`<button class="lang${c===bl?' on':''}" data-a="browse" data-v="${c}" aria-pressed="${c===bl}">${c}${PS[c]?' · validé':doneIn(c)?' · '+doneIn(c)+'/'+(PACK.levels[c]||[]).length:''}</button>`).join('')}</div>
- <ol class="list">${path.map((x,k)=>{const d=!!S.done[x.id],nx=next&&x.id===next.id;return `<li><button class="row${nx?' on':''}" data-a="go" data-v="${esc(x.id)}"><span class="num">${k+1}</span><span><b>${esc(x.title)}</b><small>${KIND[x.kind||'g']} · ${esc(x.sub)}</small></span><span class="tag">${d?(x.kind==='test'?'Validé':'Terminée'):nx?'À suivre':''}</span></button></li>`}).join('')}</ol>
- ${bl!==P.level?`<p class="note" style="margin-top:12px">Tu consultes le niveau ${esc(bl)}. Ton niveau de travail reste ${esc(P.level)} ; tu peux le changer dans les réglages.</p>`:''}</section>
- <section class="wrap"><h2>Langues</h2><div class="langs"><button class="lang on" data-a="toLang">Anglais</button>${OTHER.map(l=>`<button class="lang" disabled>${l}</button>`).join('')}<button class="lang" disabled>+ Importer un pack</button></div>
- <p class="note" style="margin-top:14px">${Object.values(PACK.levels).flat().length} unités de A1 à C2 : grammaire, vocabulaire, lectures, écoutes et bilans. 40 unités par niveau. ${REF?'Ta progression est enregistrée sur ton compte.':'Ta progression est gardée dans ce navigateur.'}</p></section>`;
+ <ol class="list">${path.map((x,k)=>{const d=!!DT().done[x.id],nx=next&&x.id===next.id;return `<li><button class="row${nx?' on':''}" data-a="go" data-v="${esc(x.id)}"><span class="num">${k+1}</span><span><b>${esc(x.title)}</b><small>${KIND[x.kind||'g']} · ${esc(x.sub)}</small></span><span class="tag">${d?(x.kind==='test'?'Validé':'Terminée'):nx?'À suivre':''}</span></button></li>`}).join('')}</ol>
+ ${bl!==P.level?`<p class="note" style="margin-top:12px">Tu consultes le niveau ${esc(bl)}. Cet apprentissage reste au niveau ${esc(P.level)} ; pour suivre aussi le ${esc(bl)}, démarre un nouvel apprentissage depuis l’accueil.</p>`:''}</section>
+ <section class="wrap"><p class="note">${Object.values(PACK.levels).flat().length} unités de A1 à C2 : grammaire, vocabulaire, lectures, écoutes et bilans. 40 unités par niveau. ${REF?'Ta progression est enregistrée sur ton compte.':'Ta progression est gardée dans ce navigateur.'}</p></section>`;
+}
+function vHome(){
+ const cs=[...S.courses].sort((a,b)=>(b.last||0)-(a.last||0));
+ if(!cs.length)return hero(`<div class="top"><p class="brand">Polyglotte</p></div><h1>Apprends une langue par la grammaire, à ton rythme</h1><p>Choisis une langue et un niveau de départ, puis compose ton programme. Tu pourras suivre plusieurs apprentissages en parallèle.</p><button class="cta" data-a="new">Commencer un apprentissage</button>`);
+ const c0=cs[0],s0=courseStats(c0),langs=[...new Set(cs.map(c=>c.lang))];
+ const card=c=>{const s=courseStats(c);return `<div class="course"><button class="open" data-a="open" data-v="${esc(c.id)}"><span class="num">${esc(c.lang.toUpperCase())}</span><span><b>${esc(lname(c.lang))} · ${esc(c.level)}</b><small>${s.next?'À suivre : '+esc(s.next.title):'Niveau terminé'}</small></span><span class="pct">${s.n}/${s.tot}</span></button>
+  <div class="mini${s.n===s.tot&&s.tot?' ok':''}"><i style="width:${s.pct}%"></i></div>
+  <button class="btn${c===c0?'':' alt'}" data-a="resume" data-v="${esc(c.id)}">${s.next?(s.n?'Continuer':'Commencer'):'Voir le parcours'}</button></div>`};
+ const rev=langs.map(l=>({l,n:dueCards(l).length})).filter(x=>x.n);
+ return hero(`<div class="top"><p class="brand">Polyglotte</p><button class="ghost" data-a="progress">Progression</button></div>
+ <p>Reprendre · ${esc(lname(c0.lang))} · ${esc(c0.level)} · ${s0.n}/${s0.tot}</p><h1>${s0.next?esc(s0.next.title):'Niveau '+esc(c0.level)+' terminé'}</h1>${s0.next?`<p>${esc(s0.next.goal)}</p>`:''}
+ <button class="cta" data-a="resume" data-v="${esc(c0.id)}">${s0.next?'Continuer':'Voir le parcours'}</button>`)+
+ (rev.length?`<section class="wrap"><div class="stats">${rev.map(x=>`<div class="stat"><b>${x.n}</b><span>phrases à revoir en ${esc(lname(x.l).toLowerCase())}</span><button class="btn" data-a="review" data-v="${esc(x.l)}">Réviser</button></div>`).join('')}</div></section>`:'')+
+ `<section class="wrap"><h2>Tes apprentissages en cours</h2><div class="list">${cs.map(card).join('')}</div>
+ <div class="actions" style="margin-top:14px"><button class="btn alt" data-a="new">+ Démarrer un nouvel apprentissage</button></div></section>`;
+}
+function vProgress(){
+ const langs=[...new Set([...S.courses.map(c=>c.lang),...Object.keys(S.data||{}).filter(l=>Object.keys(dataOf(l).done).length)])];
+ const totDone=langs.reduce((a,l)=>a+Object.keys(dataOf(l).done).length,0),totCards=langs.reduce((a,l)=>a+Object.keys(dataOf(l).cards).length,0);
+ const sec=l=>{const pk=packFor(l),d=dataOf(l),cs=S.courses.filter(c=>c.lang===l);
+  const C=Object.values(d.cards),due=dueCards(l).length,solid=C.filter(c=>c.b>=4).length;
+  if(!pk)return `<section class="wrap"><h2>${esc(lname(l))}</h2><p class="note">Pack non chargé.</p></section>`;
+  const all=Object.values(pk.levels).flat(),n=all.filter(x=>d.done[x.id]).length,pct=all.length?Math.round(n/all.length*100):0;
+  return `<section class="wrap"><h2>${esc(lname(l))}</h2>
+  <div class="lvrow"><div class="hd"><span class="big">Parcours complet</span><em>${n}/${all.length} · ${pct} %</em></div><div class="mini"><i style="width:${pct}%"></i></div></div>
+  ${cs.length?`<p class="grp">En cours</p><div class="list">${cs.map(c=>{const s=courseStats(c);return `<button class="row" data-a="open" data-v="${esc(c.id)}"><span class="num">${esc(c.level)}</span><span><b>${esc(lname(l))} – ${esc(c.level)} – ${s.n}/${s.tot}</b><small>${s.pct} % terminé${s.next?' · à suivre : '+esc(s.next.title):''}</small></span></button>`}).join('')}</div>`:''}
+  <p class="grp">Par niveau</p><div class="list">${LEVELS.map(([c,nm])=>{const ls=pk.levels[c]||[],k=ls.filter(x=>d.done[x.id]).length,p=ls.length?Math.round(k/ls.length*100):0,on=cs.some(x=>x.level===c);
+   return `<div class="lvrow${on?' cur':''}"><div class="hd"><b>${c}</b><span>${nm}</span>${d.passed[c]?'<span class="badge ok">Bilan validé</span>':on?'<span class="badge on">En cours</span>':''}<em>${k}/${ls.length} · ${p} %</em></div><div class="mini${d.passed[c]?' ok':''}"><i style="width:${p}%"></i></div></div>`}).join('')}</div>
+  <p class="grp">Révisions</p><div class="stats"><div class="stat"><b>${C.length}</b><span>phrases dans tes révisions</span></div><div class="stat"><b>${solid}</b><span>bien ancrées (revues plusieurs fois sans erreur)</span></div><div class="stat"><b>${due}</b><span>à revoir aujourd’hui</span>${due?`<button class="btn" data-a="review" data-v="${esc(l)}">Réviser</button>`:''}</div></div></section>`};
+ return hero(`<div class="top"><p class="brand">Polyglotte</p><button class="ghost" data-a="home">Accueil</button></div><p>Ton suivi</p><h1>Ta progression</h1><p>${totDone} unité${totDone>1?'s':''} terminée${totDone>1?'s':''} · ${totCards} phrase${totCards>1?'s':''} en révision</p>`)+
+ (langs.length?langs.map(sec).join(''):`<section class="wrap"><p class="note">Aucun apprentissage pour l’instant.</p><div class="actions" style="margin-top:12px"><button class="btn" data-a="new">Commencer un apprentissage</button></div></section>`);
 }
 function vLesson(){
  const st=V.steps[V.i],n=V.steps.length,ss=V.ss,L=st.lid?lessonOf(st.lid):null;
@@ -370,18 +431,19 @@ function vLesson(){
   if(V.test){const lv=levelOf(V.lid),nx=LEVELS[LEVELS.findIndex(x=>x[0]===lv)+1];
    h=`<p class="lab">Bilan ${esc(lv)}</p><h2>${V.pass?'Niveau '+esc(lv)+' validé':'Pas encore validé'}</h2><p class="score">${pct??0} %</p><p>${V.ok} bonne${V.ok>1?'s':''} réponse${V.ok>1?'s':''} sur ${V.tot}. Il faut 70 % pour valider.</p>
    <p class="note">${V.pass?'Les erreurs du bilan reviendront dans tes révisions.':'Revois les leçons où tu as hésité : les phrases ratées reviennent dès demain dans tes révisions.'}</p>
-   ${V.pass&&nx?`<button class="btn" data-a="levelup" data-v="${nx[0]}">Passer au niveau ${nx[0]}</button>`:''}${V.pass?'':`<button class="btn" data-a="retest" data-v="${esc(V.lid)}">Refaire le bilan</button>`}<button class="btn alt" data-a="home">Retour à l’accueil</button>`;
+   ${V.pass&&nx?`<button class="btn" data-a="levelup" data-v="${nx[0]}">Passer au niveau ${nx[0]}</button>`:''}${V.pass?'':`<button class="btn" data-a="retest" data-v="${esc(V.lid)}">Refaire le bilan</button>`}<button class="btn alt" data-a="course">Retour au parcours</button>`;
   }else{
   h=`<p class="lab">${V.review?'Révision terminée':'Leçon terminée'}</p><h2>${V.review?'Bien joué':'Leçon « '+esc(L?L.title:'')+' » terminée'}</h2>
   ${pct!=null?`<p class="score">${pct} %</p><p>${V.ok} bonne${V.ok>1?'s':''} réponse${V.ok>1?'s':''} sur ${V.tot}.</p>`:''}
   <p class="note">${V.review?'Les phrases bien sues reviendront plus tard, les autres demain.':`Les ${(L.s||[]).length} phrases de la leçon sont ajoutées à tes révisions. Elles reviendront juste avant que tu les oublies.`}</p>
-  <button class="btn" data-a="home">Retour à l’accueil</button>`;}
+  ${V.review?'<button class="btn" data-a="home">Retour à l’accueil</button>':'<button class="btn" data-a="course">Retour au parcours</button><button class="btn alt" data-a="home">Accueil</button>'}`;}
  }
  return `<div class="wrap"><div class="bar"><button class="x" data-a="quit">Quitter</button><div class="prog"><i style="width:${(V.i)/(n-1)*100}%"></i></div><span class="cnt">${Math.min(V.i+1,n-1)}/${n-1}</span></div><div class="step">${h}</div></div>`;
 }
 function render(){
  if(!PACK){app.innerHTML=hero(`<p class="brand">Polyglotte</p><h1>${LOADERR?'Le cours n’a pas pu être chargé':'Chargement du cours…'}</h1>${LOADERR?'<button class="cta" data-a="reload">Réessayer</button>':''}`);return}
- const f={lang:vLang,level:vLevel,test:vTest,opts:vOpts,home:vHome,lesson:vLesson}[V.name]||vHome;
+ if(V.name==='course'&&!CP())V={name:'home'};
+ const f={lang:vLang,level:vLevel,test:vTest,opts:vOpts,home:vHome,course:vCourse,progress:vProgress,lesson:vLesson}[V.name]||vHome;
  app.innerHTML=f();
  const w=document.getElementById('w');if(w&&!w.disabled)w.focus({preventScroll:true});
 }
@@ -394,7 +456,13 @@ function act(a,v){
  const L=st&&st.lid?lessonOf(st.lid):null;
  switch(a){
  case 'say':say(v);return;
- case 'lang':V={name:'level',draft:{lang:v,level:S.profile?S.profile.level:null,opts:Object.assign({},DEF,S.profile?S.profile.opts:{})}};break;
+ case 'lang':V={name:'level',draft:{lang:v,level:null,opts:Object.assign({},DEF)}};break;
+ case 'new':V={name:'lang'};break;
+ case 'open':S.active=v;V={name:'course'};break;
+ case 'resume':{S.active=v;const c=CP();if(!c){V={name:'home'};break}const s=courseStats(c);if(s.next){c.last=Date.now();save();buildLesson(s.next.id)}else V={name:'course'};break}
+ case 'course':V={name:'course'};break;
+ case 'progress':V={name:'progress'};break;
+ case 'remove':if(!V.rm){V.rm=true;render();return}S.courses=S.courses.filter(c=>c.id!==S.active);S.active=S.courses.length?S.courses[0].id:null;save();V={name:'home'};break;
  case 'toLang':V={name:'lang'};break;
  case 'level':V.draft.level=v;V={name:'opts',draft:V.draft,edit:V.edit};break;
  case 'toLevel':V={name:'level',draft:V.draft,edit:V.edit};break;
@@ -403,22 +471,27 @@ function act(a,v){
  case 'tans':{const T=V.test;T.ch=+v;if(+v===TEST[T.i][2])T.score++;render();return}
  case 'tnext':{const T=V.test;T.i++;T.ch=null;break}
  case 'opt':V.draft.opts[v]=!V.draft.opts[v];render();return;
- case 'finish':S.profile={lang:V.draft.lang||'en',level:V.draft.level||'A1',opts:V.draft.opts};save();V={name:'home'};break;
- case 'settings':V={name:'opts',edit:true,draft:{lang:S.profile.lang,level:S.profile.level,opts:Object.assign({},DEF,S.profile.opts)}};break;
- case 'home':V=S.profile?{name:'home'}:{name:'lang'};break;
- case 'go':buildLesson(v);break;
- case 'browse':V={name:'home',lv:v};render();return;
- case 'levelup':S.profile.level=v;save();V={name:'home'};break;
+ case 'finish':{const dr=V.draft,lang=dr.lang||'en',level=dr.level||'A1';
+  if(V.edit&&CP()){const c=CP(),tw=S.courses.find(x=>x!==c&&x.lang===c.lang&&x.level===level);
+   if(tw){tw.opts=dr.opts;S.courses=S.courses.filter(x=>x!==c);S.active=tw.id}else{c.level=level;c.opts=dr.opts}}
+  else{const ex=S.courses.find(x=>x.lang===lang&&x.level===level);
+   if(ex){ex.opts=dr.opts;S.active=ex.id}else{const c={id:newId(),lang,level,opts:dr.opts,created:Date.now(),last:Date.now()};S.courses.push(c);S.active=c.id}}
+  save();V={name:'course'};break}
+ case 'settings':V={name:'opts',edit:true,draft:{lang:CP().lang,level:CP().level,opts:Object.assign({},DEF,CP().opts)}};break;
+ case 'home':V={name:'home'};break;
+ case 'go':if(CP()){CP().last=Date.now();save()}buildLesson(v);break;
+ case 'browse':V={name:'course',lv:v};render();return;
+ case 'levelup':{const c=CP(),tw=S.courses.find(x=>x!==c&&x.lang===c.lang&&x.level===v);if(tw){S.courses=S.courses.filter(x=>x!==c);S.active=tw.id}else c.level=v;CP().last=Date.now();save();V={name:'course'};break}
  case 'reload':LOADERR=false;render();loadPack();return;
- case 'review':buildReview();break;
- case 'quit':if(D&&ss.on)D.stop().catch(()=>{});try{TTS&&TTS.stop()}catch(e){}V={name:'home'};break;
+ case 'review':{if(v){const c=[...S.courses].filter(x=>x.lang===v).sort((a,b)=>(b.last||0)-(a.last||0))[0];if(c)S.active=c.id}if(!CP())break;buildReview();break}
+ case 'quit':{if(D&&ss.on)D.stop().catch(()=>{});try{TTS&&TTS.stop()}catch(e){}V=V.review||!CP()?{name:'home'}:{name:'course'};break}
  case 'next':{
   if(D&&ss.on)D.stop().catch(()=>{});
   V.i++;V.ss={};const nx=V.steps[V.i];
   if(nx&&nx.t==='listen')say(E(lessonOf(nx.lid).s[nx.s][0]));
   if(nx&&nx.t==='done'){
-   if(V.test){V.pass=V.tot>0&&V.ok/V.tot>=0.7;if(V.pass){S.done[nx.lid]=today();S.passed=S.passed||{};S.passed[levelOf(nx.lid)]=today()}}
-   else if(nx.lid){(lessonOf(nx.lid).s||[]).forEach((_,i)=>{const id=nx.lid+'-'+i;if(!S.cards[id])S.cards[id]={b:0,due:addDays(1)}});S.done[nx.lid]=today()}
+   if(V.test){V.pass=V.tot>0&&V.ok/V.tot>=0.7;if(V.pass){DT().done[nx.lid]=today();DT().passed[levelOf(nx.lid)]=today()}}
+   else if(nx.lid){(lessonOf(nx.lid).s||[]).forEach((_,i)=>{const id=nx.lid+'-'+i;if(!DT().cards[id])DT().cards[id]={b:0,due:addDays(1)}});DT().done[nx.lid]=today()}
    save();
   }
   break}
@@ -464,6 +537,11 @@ function migrate(x){
   Object.keys(x.done||{}).forEach(k=>{d[/^(A1|A2|B1|B2|C1)$/.test(k)?k+'-1':k]=x.done[k]});
   x=Object.assign({},x,{v:2,cards:c,done:d});
  }
+ if(x.v===2){const l=(x.profile&&x.profile.lang)||'en',id='c1';
+  x={v:3,courses:x.profile?[{id,lang:l,level:x.profile.level||'A1',opts:Object.assign({},DEF,x.profile.opts),created:x.updated||0,last:x.updated||0}]:[],active:x.profile?id:null,
+   data:{[l]:{cards:x.cards||{},done:x.done||{},passed:x.passed||{}}},updated:x.updated||0};
+ }
+ if(x.v===3){x.courses=x.courses||[];x.data=x.data||{};}
  return x;
 }
 async function loadPack(){
@@ -474,9 +552,9 @@ async function loadPack(){
  render();
 }
 function start(d){
- try{const x=migrate(JSON.parse(localStorage.getItem('polyglotte-v1')||'null'));if(x&&(x.v===1||x.v===2))S=x}catch(e){}
- if(d&&d.S&&d.V){S=d.S;V=d.V}
- if(!S.profile&&V.name==='home')V={name:'lang'};
+ try{const x=migrate(JSON.parse(localStorage.getItem('polyglotte-v1')||'null'));if(x&&x.v===3)S=x}catch(e){}
+ if(d&&d.S&&d.V){S=migrate(d.S);V=d.V}
+ if(V.name==='course'&&!CP())V={name:'home'};
  loadPack();
  try{window.claude?.hot?.snapshot?.(()=>({S,V}))}catch(e){}
  initDb();
