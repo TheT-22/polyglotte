@@ -313,7 +313,7 @@ function vHome(){
  <ol class="list">${path.map((x,k)=>{const d=!!S.done[x.id],nx=next&&x.id===next.id;return `<li><button class="row${nx?' on':''}" data-a="go" data-v="${esc(x.id)}"><span class="num">${k+1}</span><span><b>${esc(x.title)}</b><small>${KIND[x.kind||'g']} · ${esc(x.sub)}</small></span><span class="tag">${d?(x.kind==='test'?'Validé':'Terminée'):nx?'À suivre':''}</span></button></li>`}).join('')}</ol>
  ${bl!==P.level?`<p class="note" style="margin-top:12px">Tu consultes le niveau ${esc(bl)}. Ton niveau de travail reste ${esc(P.level)} ; tu peux le changer dans les réglages.</p>`:''}</section>
  <section class="wrap"><h2>Langues</h2><div class="langs"><button class="lang on" data-a="toLang">Anglais</button>${OTHER.map(l=>`<button class="lang" disabled>${l}</button>`).join('')}<button class="lang" disabled>+ Importer un pack</button></div>
- <p class="note" style="margin-top:14px">${Object.values(PACK.levels).flat().length} unités de A1 à C2 : grammaire, vocabulaire, lectures, écoutes et bilans. Les niveaux s’étoffent progressivement vers 40 unités chacun. ${REF?'Ta progression est enregistrée sur ton compte.':'Ta progression est gardée dans ce navigateur.'}</p></section>`;
+ <p class="note" style="margin-top:14px">${Object.values(PACK.levels).flat().length} unités de A1 à C2 : grammaire, vocabulaire, lectures, écoutes et bilans. 40 unités par niveau. ${REF?'Ta progression est enregistrée sur ton compte.':'Ta progression est gardée dans ce navigateur.'}</p></section>`;
 }
 function vLesson(){
  const st=V.steps[V.i],n=V.steps.length,ss=V.ss,L=st.lid?lessonOf(st.lid):null;
