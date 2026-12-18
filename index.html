@@ -178,19 +178,25 @@ input[type=text]{font:inherit;font-size:18px;width:100%;padding:14px;border:2px 
 <script>
 {
 /* ---------- Pack de langue : chargé depuis packs/en.json ---------- */
-let PACK=null,LESSONS={};
+let PACK=null,PACKS={},LESSONS={};
+const AVAIL=[['en','Anglais','EN'],['co','Corse','CO']];
+const curLang=()=>(CP()&&CP().lang)||(V&&V.draft&&V.draft.lang)||'en';
+function setPack(){PACK=PACKS[curLang()]||PACKS.en||null}
+const lvOf=pk=>pk?LEVELS.filter(([c])=>pk.levels[c]&&pk.levels[c].length):LEVELS;
 const OTHER=['Espagnol','Italien','Allemand','Portugais'];
 const LEVELS=[['A1','Débutant','Je pars de zéro'],['A2','Élémentaire','Je me débrouille sur des choses simples'],['B1','Intermédiaire','Je tiens une conversation courante'],['B2','Avancé','Je discute avec aisance, je veux être plus précis'],['C1','Autonome','Je veux affiner la nuance et le registre'],['C2','Maîtrise','Je veux un anglais quasi natif']];
 const TEST=[['I ___ hungry.',['is','am','are','be'],1,'A1'],['___ she your sister?',['Are','Do','Is','Does'],2,'A1'],['Yesterday we ___ to the beach.',['go','gone','goes','went'],3,'A2'],['She doesn’t ___ coffee.',['like','likes','liking','liked'],0,'A2'],['I ___ here since 2020.',['live','am living','lived','have lived'],3,'B1'],['If it rains tomorrow, we ___ stay home.',['would','will','would have','had'],1,'B1'],['If I ___ you, I’d apologise.',['am','will be','were','have been'],2,'B2'],['By the time we arrived, the film ___.',['started','has started','had started','was start'],2,'B2'],['Hardly ___ when the phone rang.',['I had sat down','had I sat down','I sat down','did I sat down'],1,'C1'],['The report, ___ findings were disputed, was withdrawn.',['which','that','who’s','whose'],3,'C1']];
-const OPTS=[['grammar','Explications de grammaire','Une fiche courte, en français, au début de la leçon','Contenu'],['quiz','Tests de grammaire','Un QCM sur la règle du jour','Contenu'],['listen','Compréhension orale','Écouter une phrase et trouver son sens','Contenu'],['write','Écriture','Traduire du français vers l’anglais au clavier','Contenu'],['speak','Expression orale','Dire la phrase à voix haute, puis comparer','Contenu'],['dialogue','Dialogue','Écouter une scène complète en fin de leçon','Contenu'],['slow','Audio ralenti','Une voix un peu plus lente','Confort'],['short','Séance courte','Moins d’exercices, environ 5 minutes','Confort']];
-const DEF={grammar:true,quiz:true,listen:true,write:true,speak:true,dialogue:true,slow:false,short:false,variant:'uk'};
+const OPTS=[['grammar','Explications de grammaire','Une fiche courte, en français, au début de la leçon','Contenu'],['quiz','Tests de grammaire','Un QCM sur la règle du jour','Contenu'],['listen','Compréhension orale','Écouter une phrase et trouver son sens','Contenu'],['write','Écriture','Traduire du français vers la langue étudiée, au clavier','Contenu'],['speak','Expression orale','Dire la phrase à voix haute, puis comparer','Contenu'],['dialogue','Dialogue','Écouter une scène complète en fin de leçon','Contenu'],['slow','Audio ralenti','Une voix un peu plus lente','Confort'],['short','Séance courte','Moins d’exercices, environ 5 minutes','Confort']];
+const DEF={grammar:true,quiz:true,listen:true,write:true,speak:true,dialogue:true,slow:false,short:false,variant:'uk',voice:true};
 const KIND={g:'Grammaire',vocab:'Vocabulaire',read:'Lecture',listen:'Écoute',test:'Bilan'};
 const US_MAP={'a flat to rent':'an apartment for rent','flat to rent':'apartment for rent','at the weekend':'on the weekend','ground floor':'first floor','first floor':'second floor','second floor':'third floor','third floor':'fourth floor','fourth floor':'fifth floor','a flat':'an apartment','flats':'apartments','flat':'apartment','holidays':'vacations','holiday':'vacation','mum':'mom','mums':'moms','jumper':'sweater','trousers':'pants','motorway':'highway','car park':'parking lot','the underground':'the subway','rubbish':'garbage','bins':'trash cans','bookshop':'bookstore','chemist’s':'drugstore','to the cinema':'to the movies','cinema':'movie theater','films':'movies','film':'movie','football':'soccer','return ticket':'round-trip ticket','autumn':'fall','maths':'math','mobile phone':'cell phone','timetable':'schedule','garden':'yard','colours':'colors','colour':'color','favourite':'favorite','neighbours':'neighbors','neighbour':'neighbor','centre':'center','theatre':'theater','travelling':'traveling','travelled':'traveled','cancelled':'canceled','grey':'gray','learnt':'learned','programme':'program','apologise':'apologize','realise':'realize','organise':'organize','recognise':'recognize','summarise':'summarize','criticised':'criticized','emphasise':'emphasize','prioritise':'prioritize','specialise':'specialize','analyse':'analyze','minimise':'minimize','maximise':'maximize','criticise':'criticize','realised':'realized','organised':'organized','recognised':'recognized','apologised':'apologized','defence':'defense','offence':'offense','licence':'license','practise':'practice','catalogue':'catalog','cheque':'check','labour':'labor','behaviour':'behavior','honour':'honor','humour':'humor','rumour':'rumor','favour':'favor','tyre':'tire','petrol':'gas','aluminium':'aluminum','jewellery':'jewelry','pyjamas':'pajamas','sceptic':'skeptic','sceptics':'skeptics','sceptical':'skeptical','programmes':'programs','levelled':'leveled','modelling':'modeling','enrol':'enroll'};
 const US_RE=new RegExp('\\b('+Object.keys(US_MAP).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')\\b','gi');
 const toUS=t=>String(t).replace(US_RE,m=>{const r=US_MAP[m.toLowerCase()];return m[0]===m[0].toUpperCase()&&m[0]!==m[0].toLowerCase()?r[0].toUpperCase()+r.slice(1):r});
-const isUS=()=>{const c=CP();return !!(c&&c.opts&&c.opts.variant==='us')};
+const isUS=()=>{const c=CP();return !!(c&&c.lang==='en'&&c.opts&&c.opts.variant==='us')};
 const E=t=>isUS()?toUS(t):t;
-const LANG=()=>isUS()?'en-US':'en-GB';
+const LANG=()=>curLang()==='co'?'it-IT':isUS()?'en-US':'en-GB';
+const AUD=()=>curLang()!=='co'||!!(CP()&&CP().opts.voice!==false);
+const DIC=()=>D&&curLang()!=='co';
 const GAP=[0,1,2,4,8,16];
 
 /* ---------- État ---------- */
@@ -200,8 +206,8 @@ const HAS=()=>!!(S.courses&&S.courses.length);
 const dataOf=l=>{S.data=S.data||{};const d=S.data[l]=S.data[l]||{};d.cards=d.cards||{};d.done=d.done||{};d.passed=d.passed||{};return d};
 const DT=()=>dataOf((CP()||{lang:'en'}).lang);
 const LNAMES={en:'Anglais',es:'Espagnol',it:'Italien',de:'Allemand',pt:'Portugais',co:'Corse'};
-const lname=l=>PACK&&l===PACK.lang?PACK.name:(LNAMES[l]||String(l).toUpperCase());
-const packFor=l=>PACK&&PACK.lang===l?PACK:null;
+const lname=l=>PACKS[l]?PACKS[l].name:(LNAMES[l]||String(l).toUpperCase());
+const packFor=l=>PACKS[l]||null;
 function courseStats(c){const pk=packFor(c.lang),ls=pk?(pk.levels[c.level]||[]):[],dn=c._d?((c._d[c.lang]||{}).done||{}):dataOf(c.lang).done,n=ls.filter(x=>dn[x.id]).length;return {n,tot:ls.length,pct:ls.length?Math.round(n/ls.length*100):0,next:ls.find(x=>!dn[x.id])||null}}
 const newId=()=>'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 let V={name:'home'};
@@ -236,7 +242,7 @@ const today=()=>dstr(new Date());
 const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return dstr(d)};
 const shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
 const ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
-const playBtn=(t,big)=>`<button class="play${big?' big':''}" data-a="say" data-v="${esc(t)}" aria-label="Écouter la phrase">${ICON}</button>`;
+const playBtn=(t,big)=>!AUD()?'':`<button class="play${big?' big':''}" data-a="say" data-v="${esc(t)}" aria-label="Écouter la phrase">${ICON}</button>`;
 
 /* ---------- Sauvegarde : compte (db) + navigateur ---------- */
 let REF=null,busy=false,again=false,tm=0;
@@ -261,15 +267,43 @@ let TTS=null,D=null;
 const rate=()=>CP()&&CP().opts.slow?0.8:1;
 function synth(list){
  try{if(!window.speechSynthesis)return;speechSynthesis.cancel();
-  const vs=speechSynthesis.getVoices(),lg=LANG(),re=new RegExp('^'+lg.replace('-','[-_]'),'i');const v=vs.find(x=>re.test(x.lang))||vs.find(x=>/^en/i.test(x.lang));
+  const vs=speechSynthesis.getVoices(),lg=LANG(),re=new RegExp('^'+lg.replace('-','[-_]'),'i'),re2=new RegExp('^'+lg.slice(0,2),'i');const v=vs.find(x=>re.test(x.lang))||vs.find(x=>re2.test(x.lang));
   list.forEach(t=>{const u=new SpeechSynthesisUtterance(t);u.lang=lg;u.rate=rate()*0.95;if(v)u.voice=v;speechSynthesis.speak(u)});
  }catch(e){}
 }
+/* Voix approchée du corse : une voix italienne lit une transcription qui applique
+   les règles de prononciation du corse du nord (chj, ghj, sg, mutations consonantiques). */
+const CO_STRONG=/[àèìòù]$|^(e|o|da|cume|tre|qualchì|ogni|tantu|quantu|ciò|più|cù|chì|sì|sò|hè|à|è)$/;
+function coToIt(t){
+ const V='aeiouàèìòùáéíóú';
+ const words=String(t).replace(/’/g,"'").split(/(\s+)/);
+ let prevV=false,prevStrong=true;
+ const out=words.map(w=>{
+  if(/^\s+$/.test(w))return w;
+  let x=w.toLowerCase();
+  x=x.replace(/chj/g,'chi').replace(/ghj/g,'ghi').replace(/sg(?=[ei])/g,'sc').replace(/^hè/,'è').replace(/^hà/,'à').replace(/^hai$/,'ai').replace(/^h/,'');
+  // mutation de la consonne initiale après une voyelle (sauf après un mot « fort »)
+  if(prevV&&!prevStrong){
+   x=x.replace(/^(c(?=[aouhrl])|p(?=[aeiouàèìòùrl])|t(?=[aeiouàèìòùr])|f(?=[aeiouàèìòùrl])|b(?=[aeiouàèìòù]))/,c=>({c:'g',p:'b',t:'d',f:'v',b:'v'}[c]));
+  }
+  // consonnes simples entre deux voyelles, à l’intérieur du mot
+  const re=new RegExp('(['+V+'])(c(?=[aouh])|p|t)(?=['+V+'])','g');
+  x=x.replace(re,(m,a,c)=>a+({c:'g',p:'b',t:'d'}[c]));
+  const bare=x.replace(/[^a-zàèìòùáéíóú']/g,'');
+  prevV=new RegExp('['+V+"]'?$").test(bare);prevStrong=CO_STRONG.test(bare)||/[.,;:!?…]$/.test(w);
+  return x;
+ });
+ return out.join('');
+}
 function say(t){
+ if(!AUD())return;
+ if(curLang()==='co'){synth([coToIt(t)]);return}
  if(TTS){TTS.speak(t,{language:LANG(),rate:rate()}).catch(e=>{if(e&&e.code==='not_granted'){TTS=null;synth([t])}});return}
  synth([t]);
 }
 function sayDialogue(L){
+ if(!AUD())return;
+ if(curLang()==='co'){synth(L.d.map(l=>coToIt(l[1])));return}
  const who=[...new Set(L.d.map(l=>l[0]))],VO=['airy','rounded','glassy','buttery'];
  if(TTS){TTS.speak(L.d.map((l,k)=>({text:E(l[1]),voice:VO[who.indexOf(l[0])%4],language:LANG(),rate:rate(),id:'l'+k}))).catch(e=>{if(e&&e.code==='not_granted'){TTS=null;synth(L.d.map(l=>E(l[1])))}});return}
  synth(L.d.map(l=>E(l[1])));
@@ -283,7 +317,20 @@ function canon(s){
  RULES.forEach(([r,w])=>{s=s.replace(r,w)});return s;
 }
 function lev(a,b){const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function canonCo(s,strip){
+ s=String(s).toLowerCase().normalize('NFC').replace(/[’‘`]/g,"'").replace(/[«»"“”.,;:!?…()\-]/g,' ').replace(/\s*'\s*/g,"'").replace(/\s+/g,' ').trim();
+ return strip?s.normalize('NFD').replace(/[\u0300-\u036f]/g,''):s;
+}
 function judge(ans,sent){
+ if(curLang()==='co'){
+  const all=[sent[0],...(sent[2]||[])];let a=canonCo(ans);if(!a)return 'ko';
+  const PR=/^(eiu|eo|tù|ellu|ella|noi|voi|elli|elle) /;
+  if(PR.test(a)&&!all.some(x=>PR.test(canonCo(x))))a=a.replace(PR,'');ans=a;
+  if(all.map(x=>canonCo(x)).includes(a))return 'ok';
+  if(all.map(x=>canonCo(x,true)).includes(canonCo(ans,true)))return 'accent';
+  const best=Math.min(...all.map(x=>{x=canonCo(x,true);return lev(canonCo(ans,true),x)/Math.max(x.length,1)}));
+  return best<=0.1?'near':(best<=0.2?'close':'ko');
+ }
  const a=canon(ans);if(!a)return 'ko';
  const all=[...new Set([sent[0],...(sent[2]||[])].flatMap(x=>[x,toUS(x)]))].map(canon);
  if(all.includes(a))return 'ok';
@@ -293,10 +340,11 @@ function judge(ans,sent){
 
 /* ---------- Programme ---------- */
 const lessonOf=lid=>LESSONS[lid];
-const levelOf=lid=>lid.split('-')[0];
+const levelOf=lid=>{const p=lid.split('-');return /^[ABC][12]$/.test(p[0])?p[0]:p[1]};
 function grade(lid,i,ok){const C=DT().cards,id=lid+'-'+i;const c=C[id]||{b:0};c.b=ok?Math.min(c.b+1,5):1;c.due=addDays(GAP[c.b]);C[id]=c}
 function dueCards(l){const C=dataOf(l||(CP()||{lang:'en'}).lang).cards,t=today();return Object.keys(C).filter(k=>C[k].due<=t)}
 function buildLesson(lid){
+ setPack();
  const L=lessonOf(lid),k=L.kind||'g';
  if(k==='test')return buildTest(lid);
  const o=CP().opts,n=o.short?2:3,idx=shuffle(L.s.map((_,i)=>i));
@@ -304,11 +352,11 @@ function buildLesson(lid){
  const quiz=(all)=>(all?L.q:L.q.slice(0,o.short?2:4)).forEach((_,q)=>st.push({t:'quiz',lid,q,o:shuffle(L.q[q][1].map((_,j)=>j))}));
  const st=[];
  if(k==='read'){st.push({t:'text',lid});quiz(true);st.push({t:'learn',lid})}
- else if(k==='listen'){st.push({t:'audio',lid});quiz(true);st.push({t:'dialogue',lid,tr:true});st.push({t:'learn',lid})}
+ else if(k==='listen'){if(AUD()){st.push({t:'audio',lid});quiz(true);st.push({t:'dialogue',lid,tr:true})}else{st.push({t:'dialogue',lid,tr:true,first:true});quiz(true)}st.push({t:'learn',lid})}
  else{
   if(o.grammar&&L.g)st.push({t:'grammar',lid});
   st.push({t:'learn',lid});
-  if(o.listen)pick(0).forEach(i=>st.push({t:'listen',lid,s:i,o:shuffle([i,...shuffle(idx.filter(j=>j!==i)).slice(0,3)])}));
+  if(o.listen&&AUD())pick(0).forEach(i=>st.push({t:'listen',lid,s:i,o:shuffle([i,...shuffle(idx.filter(j=>j!==i)).slice(0,3)])}));
   if(o.quiz&&L.q)quiz(false);
  }
  if(o.write)pick(1).forEach(i=>st.push({t:'write',lid,s:i}));
@@ -318,14 +366,15 @@ function buildLesson(lid){
  V={name:'lesson',lid,steps:st,i:0,ss:{},ok:0,tot:0};
 }
 function buildTest(lid){
- const lv=levelOf(lid),ls=PACK.levels[lv].filter(x=>(x.kind||'g')!=='test'),o=CP().opts;
+ const lv=levelOf(lid),ls=packFor(CP().lang).levels[lv].filter(x=>(x.kind||'g')!=='test'),o=CP().opts;
  const qs=shuffle(ls.filter(x=>x.kind!=='read'&&x.kind!=='listen'&&x.q).flatMap(x=>x.q.map((_,q)=>({lid:x.id,q})))).slice(0,12);
  const ss=shuffle(ls.flatMap(x=>x.s.map((_,s)=>({lid:x.id,s})))).slice(0,8);
  const st=[...qs.map(x=>({t:'quiz',lid:x.lid,q:x.q,o:shuffle(lessonOf(x.lid).q[x.q][1].map((_,j)=>j))})),
-  ...ss.map((x,k)=>{const L=lessonOf(x.lid);if(k<4||!o.write){const idx=L.s.map((_,i)=>i);return {t:'listen',lid:x.lid,s:x.s,o:shuffle([x.s,...shuffle(idx.filter(j=>j!==x.s)).slice(0,3)])}}return {t:'write',lid:x.lid,s:x.s}})];
+  ...ss.map((x,k)=>{const L=lessonOf(x.lid);if((k<4&&AUD())||!o.write){if(!AUD())return {t:'flash',lid:x.lid,s:x.s};const idx=L.s.map((_,i)=>i);return {t:'listen',lid:x.lid,s:x.s,o:shuffle([x.s,...shuffle(idx.filter(j=>j!==x.s)).slice(0,3)])}}return {t:'write',lid:x.lid,s:x.s}})];
  V={name:'lesson',lid,test:true,steps:[...shuffle(st),{t:'done',lid}],i:0,ss:{},ok:0,tot:0};
 }
 function buildReview(){
+ setPack();
  const o=CP().opts,ids=shuffle(dueCards()).slice(0,o.short?6:12);
  const st=ids.map((id,k)=>{const p=id.lastIndexOf('-'),lid=id.slice(0,p),s=+id.slice(p+1);
   const t=o.write&&o.speak?(k%2?'speak':'write'):o.write?'write':o.speak?'speak':'flash';return {t,lid,s}});
@@ -354,7 +403,7 @@ function cleanState(raw){
  const LV=LEVELS.map(l=>l[0]),okL=l=>typeof l==='string'&&/^[a-z]{2,8}$/.test(l),okD=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d),okId=k=>typeof k==='string'&&k.length<40;
  const out={v:3,courses:[],active:null,data:{},updated:Date.now()};
  (Array.isArray(x.courses)?x.courses:[]).forEach(c=>{if(!c||!okL(c.lang)||!LV.includes(c.level))return;
-  const o={};Object.keys(DEF).forEach(k=>{o[k]=k==='variant'?(c.opts&&c.opts.variant==='us'?'us':'uk'):!!(c.opts&&c.opts[k])});
+  const o={};Object.keys(DEF).forEach(k=>{o[k]=k==='variant'?(c.opts&&c.opts.variant==='us'?'us':'uk'):k==='voice'?!(c.opts&&c.opts.voice===false):!!(c.opts&&c.opts[k])});
   if(!out.courses.some(y=>y.lang===c.lang&&y.level===c.level))out.courses.push({id:newId(),lang:c.lang,level:c.level,opts:o,created:+c.created||0,last:+c.last||0})});
  Object.keys(x.data||{}).forEach(l=>{if(!okL(l))return;const d=x.data[l]||{},r={cards:{},done:{},passed:{}};
   Object.keys(d.cards||{}).forEach(k=>{const c=d.cards[k];if(okId(k)&&c&&okD(c.due))r.cards[k]={b:Math.max(0,Math.min(5,parseInt(c.b)||0)),due:c.due}});
@@ -391,19 +440,20 @@ function applyImport(mode){
 /* ---------- Vues ---------- */
 function hero(inner){return `<header class="hero"><div class="wrap">${inner}</div></header>`}
 function vLang(){
- const cur=S.courses.filter(c=>c.lang==='en').map(c=>c.level).sort();
+ const cur=l=>S.courses.filter(c=>c.lang===l).map(c=>c.level).sort();
+ const sub=l=>{const c=cur(l),pk=PACKS[l],lv=lvOf(pk);if(c.length)return 'En cours : '+c.join(', ')+' · tu peux ajouter un autre niveau';if(!pk)return 'Chargement…';return (l==='co'?'Corse du nord, formes du sud signalées · ':'')+(lv.length>1?lv.length+' niveaux, de '+lv[0][0]+' à '+lv[lv.length-1][0]:'Niveau '+lv[0][0])+(pk.planned&&pk.planned.length?' · '+pk.planned.join(' et ')+' en préparation':'')};
  return hero(`<div class="top"><p class="brand">Polyglotte</p>${HAS()?'<button class="ghost" data-a="home">Annuler</button>':''}</div><p>Nouvel apprentissage · étape 1 sur 3</p><h1>Quelle langue veux-tu apprendre ?</h1>`)+
  `<section class="wrap"><div class="list">
-  <button class="row on" data-a="lang" data-v="en"><span class="num">EN</span><span><b>Anglais</b><small>${cur.length?'En cours : '+esc(cur.join(', '))+' · tu peux ajouter un autre niveau':'Six niveaux, de A1 à C2'}</small></span><span class="tag">Choisir</span></button>
+  ${AVAIL.map(([l,n,c])=>`<button class="row on" data-a="lang" data-v="${l}"${PACKS[l]?'':' disabled'}><span class="num">${c}</span><span><b>${n}</b><small>${esc(sub(l))}</small></span><span class="tag">Choisir</span></button>`).join('')}
   ${OTHER.map(l=>`<button class="row" disabled><span class="num">${esc(l.slice(0,2).toUpperCase())}</span><span><b>${esc(l)}</b><small>Pack de base à venir</small></span><span class="tag">Bientôt</span></button>`).join('')}
-  <button class="row" disabled><span class="num">+</span><span><b>Importer un pack de langue</b><small>Corse, breton, basque… à partir d’un fichier</small></span><span class="tag">Bientôt</span></button>
+  <button class="row" disabled><span class="num">+</span><span><b>Importer un pack de langue</b><small>Breton, basque, occitan… à partir d’un fichier</small></span><span class="tag">Bientôt</span></button>
  </div></section>`;
 }
 function vLevel(){
  const cur=V.draft.level;
  return hero(`<div class="top"><p class="brand">Polyglotte</p><button class="ghost" data-a="${V.edit?'course':'toLang'}">${V.edit?'Annuler':'Retour'}</button></div>${V.edit?'':'<p>Nouvel apprentissage · étape 2 sur 3</p>'}<h1>Ton niveau de départ</h1><p>Les premières leçons s’adaptent au niveau choisi. Tu pourras le changer à tout moment.</p>`)+
- `<section class="wrap"><div class="levels">${LEVELS.map(([c,n,d])=>{const ex=!V.edit&&S.courses.find(x=>x.lang===V.draft.lang&&x.level===c);return `<button class="lv${cur===c?' sel':''}" data-a="level" data-v="${c}" aria-pressed="${cur===c}"><b>${c}</b><span>${n}</span><small>${ex?'Déjà en cours : tu le retrouveras tel quel':d}</small></button>`}).join('')}</div>
- <div class="actions" style="margin-top:16px"><button class="btn alt" data-a="test">Je ne connais pas mon niveau : test rapide (10 questions)</button></div></section>`;
+ `<section class="wrap"><div class="levels">${lvOf(PACKS[V.draft.lang]).map(([c,n,d])=>{const ex=!V.edit&&S.courses.find(x=>x.lang===V.draft.lang&&x.level===c);return `<button class="lv${cur===c?' sel':''}" data-a="level" data-v="${c}" aria-pressed="${cur===c}"><b>${c}</b><span>${n}</span><small>${ex?'Déjà en cours : tu le retrouveras tel quel':d}</small></button>`}).join('')}</div>
+ ${V.draft.lang==='en'?'<div class="actions" style="margin-top:16px"><button class="btn alt" data-a="test">Je ne connais pas mon niveau : test rapide (10 questions)</button></div>':''}</section>`;
 }
 function vTest(){
  const T=V.test;
@@ -421,9 +471,9 @@ function vTest(){
 function vOpts(){
  const o=V.draft.opts,groups=['Contenu','Confort'],any=['grammar','quiz','listen','write','speak','dialogue'].some(k=>o[k]);
  return hero(`<div class="top"><p class="brand">Polyglotte</p><button class="ghost" data-a="${V.edit?'course':'toLevel'}">${V.edit?'Annuler':'Retour'}</button></div>${V.edit?'<p>'+esc(lname(V.draft.lang))+' · '+esc(V.draft.level)+'</p>':'<p>Nouvel apprentissage · étape 3 sur 3</p>'}<h1>${V.edit?'Réglages du cours':'Compose ton programme'}</h1><p>Active seulement ce qui t’intéresse. Chaque leçon est construite avec ces réglages.</p>`)+
- `<section class="wrap">${groups.map(g=>`<p class="grp">${g}</p><div class="list">${OPTS.filter(x=>x[3]===g).map(([k,l,d])=>`<button class="sw" role="switch" aria-checked="${!!o[k]}" data-a="opt" data-v="${k}"><span><b>${l}</b><small>${d}</small></span><i></i></button>`).join('')}</div>`).join('')}
- <p class="grp">Anglais de référence</p><div class="langs"><button class="lang${o.variant!=='us'?' on':''}" data-a="variant" data-v="uk" aria-pressed="${o.variant!=='us'}">Britannique</button><button class="lang${o.variant==='us'?' on':''}" data-a="variant" data-v="us" aria-pressed="${o.variant==='us'}">Américain</button></div>
- <p class="note" style="margin-top:8px">Le cours est rédigé en anglais britannique. En américain, l’orthographe, le vocabulaire courant (apartment, vacation…), la numérotation des étages et la voix sont adaptés. À l’écrit, les deux variantes sont toujours acceptées.</p>
+ `<section class="wrap">${groups.map(g=>`<p class="grp">${g}</p><div class="list">${OPTS.concat(V.draft.lang==='co'?[['voice','Voix approchée','Une voix italienne lit le corse d’après ses règles de prononciation : utile pour l’oreille, mais avec un accent italien. La référence reste le guide écrit de chaque leçon.','Confort']]:[]).filter(x=>x[3]===g&&!(V.draft.lang==='co'&&x[0]==='listen'&&o.voice===false)).map(([k,l,d])=>`<button class="sw" role="switch" aria-checked="${!!o[k]}" data-a="opt" data-v="${k}"><span><b>${l}</b><small>${d}</small></span><i></i></button>`).join('')}</div>`).join('')}
+ ${V.draft.lang!=='en'?(V.draft.lang==='co'?'<p class="grp">Variété</p><p class="note">Le cours suit le corse du nord (cismuntincu), la base de la plupart des manuels. Les formes du sud (pumuntincu) sont signalées dans les leçons et acceptées à l’écrit.</p>':''):`<p class="grp">Anglais de référence</p><div class="langs"><button class="lang${o.variant!=='us'?' on':''}" data-a="variant" data-v="uk" aria-pressed="${o.variant!=='us'}">Britannique</button><button class="lang${o.variant==='us'?' on':''}" data-a="variant" data-v="us" aria-pressed="${o.variant==='us'}">Américain</button></div>
+ <p class="note" style="margin-top:8px">Le cours est rédigé en anglais britannique. En américain, l’orthographe, le vocabulaire courant (apartment, vacation…), la numérotation des étages et la voix sont adaptés. À l’écrit, les deux variantes sont toujours acceptées.</p>`}
  <div class="actions" style="margin-top:20px">${any?'':'<p class="note">Sans exercice, la leçon se limite à la découverte des phrases.</p>'}
  ${V.edit?`<button class="btn alt" data-a="toLevelEdit">Changer de niveau (actuel : ${V.draft.level})</button>`:''}
  <button class="btn" data-a="finish">${V.edit?'Enregistrer':'Créer mon programme'}</button>
@@ -433,7 +483,7 @@ function vCourse(){
  const P=CP(),o=P.opts,due=dueCards().length,learnt=Object.keys(DT().cards).length;
  const bl=V.lv&&PACK.levels[V.lv]?V.lv:P.level,list=PACK.levels[P.level]||[],path=PACK.levels[bl]||[];
  const next=list.find(L=>!DT().done[L.id]),allDone=!next,L=next||list[list.length-1];
- const nextLv=LEVELS[LEVELS.findIndex(x=>x[0]===P.level)+1];
+ const LV=lvOf(PACK),nextLv=LV[LV.findIndex(x=>x[0]===P.level)+1];
  const doneIn=lv=>(PACK.levels[lv]||[]).filter(x=>DT().done[x.id]).length;
  const LK=L.kind||'g',chips=(LK==='g'||LK==='vocab'?[['grammar',LK==='vocab'?'Fiche':'Grammaire'],['quiz','QCM'],['listen','Écoute'],['write','Écriture'],['speak','Oral'],['dialogue','Dialogue']].filter(x=>o[x[0]]).map(x=>x[1]):LK==='test'?['20 questions','70 % pour valider']:[KIND[LK],'Compréhension','Phrases clés']).map(x=>`<span>${x}</span>`).join(''),PS=DT().passed||{};
  return hero(`${topbar()}
@@ -446,10 +496,10 @@ function vCourse(){
   <div class="stat"><b>${due}</b><span>à revoir aujourd’hui</span>${due?'<button class="btn" data-a="review">Réviser</button>':''}</div>
  </div></section>
  <section class="wrap"><h2>Parcours ${esc(bl)}</h2>
- <div class="langs" style="margin-bottom:14px">${LEVELS.map(([c])=>`<button class="lang${c===bl?' on':''}" data-a="browse" data-v="${c}" aria-pressed="${c===bl}">${c}${PS[c]?' · validé':doneIn(c)?' · '+doneIn(c)+'/'+(PACK.levels[c]||[]).length:''}</button>`).join('')}</div>
+ <div class="langs" style="margin-bottom:14px">${LV.map(([c])=>`<button class="lang${c===bl?' on':''}" data-a="browse" data-v="${c}" aria-pressed="${c===bl}">${c}${PS[c]?' · validé':doneIn(c)?' · '+doneIn(c)+'/'+(PACK.levels[c]||[]).length:''}</button>`).join('')}</div>
  <ol class="list">${path.map((x,k)=>{const d=!!DT().done[x.id],nx=next&&x.id===next.id;return `<li><button class="row${nx?' on':''}" data-a="go" data-v="${esc(x.id)}"><span class="num">${k+1}</span><span><b>${esc(x.title)}</b><small>${KIND[x.kind||'g']} · ${esc(x.sub)}</small></span><span class="tag">${d?(x.kind==='test'?'Validé':'Terminée'):nx?'À suivre':''}</span></button></li>`}).join('')}</ol>
  ${bl!==P.level?`<p class="note" style="margin-top:12px">Tu consultes le niveau ${esc(bl)}. Cet apprentissage reste au niveau ${esc(P.level)} ; pour suivre aussi le ${esc(bl)}, démarre un nouvel apprentissage depuis l’accueil.</p>`:''}</section>
- <section class="wrap"><p class="note">${Object.values(PACK.levels).flat().length} unités de A1 à C2 : grammaire, vocabulaire, lectures, écoutes et bilans. 40 unités par niveau. ${REF?'Ta progression est enregistrée sur ton compte.':'Ta progression est gardée dans ce navigateur.'}</p></section>`;
+ <section class="wrap"><p class="note">${Object.values(PACK.levels).flat().length} unités de ${LV[0][0]} à ${LV[LV.length-1][0]} : grammaire, vocabulaire, lectures, ${PACK.lang==='co'?'dialogues':'écoutes'} et bilans.${PACK.lang==='co'&&AUD()?' Voix approchée : une voix italienne adaptée au corse, avec un accent italien.':''} ${REF?'Ta progression est enregistrée sur ton compte.':'Ta progression est gardée dans ce navigateur.'}</p></section>`;
 }
 function vHome(){
  const cs=[...S.courses].sort((a,b)=>(b.last||0)-(a.last||0));
@@ -476,7 +526,7 @@ function vProgress(){
   return `<section class="wrap"><h2>${esc(lname(l))}</h2>
   <div class="lvrow"><div class="hd"><span class="big">Parcours complet</span><em>${n}/${all.length} · ${pct} %</em></div><div class="mini"><i style="width:${pct}%"></i></div></div>
   ${cs.length?`<p class="grp">En cours</p><div class="list">${cs.map(c=>{const s=courseStats(c);return `<button class="row" data-a="open" data-v="${esc(c.id)}"><span class="num">${esc(c.level)}</span><span><b>${esc(lname(l))} – ${esc(c.level)} – ${s.n}/${s.tot}</b><small>${s.pct} % terminé${s.next?' · à suivre : '+esc(s.next.title):''}</small></span></button>`}).join('')}</div>`:''}
-  <p class="grp">Par niveau</p><div class="list">${LEVELS.map(([c,nm])=>{const ls=pk.levels[c]||[],k=ls.filter(x=>d.done[x.id]).length,p=ls.length?Math.round(k/ls.length*100):0,on=cs.some(x=>x.level===c);
+  <p class="grp">Par niveau</p><div class="list">${lvOf(pk).map(([c,nm])=>{const ls=pk.levels[c]||[],k=ls.filter(x=>d.done[x.id]).length,p=ls.length?Math.round(k/ls.length*100):0,on=cs.some(x=>x.level===c);
    return `<div class="lvrow${on?' cur':''}"><div class="hd"><b>${c}</b><span>${nm}</span>${d.passed[c]?'<span class="badge ok">Bilan validé</span>':on?'<span class="badge on">En cours</span>':''}<em>${k}/${ls.length} · ${p} %</em></div><div class="mini${d.passed[c]?' ok':''}"><i style="width:${p}%"></i></div></div>`}).join('')}</div>
   <p class="grp">Révisions</p><div class="stats"><div class="stat"><b>${C.length}</b><span>phrases dans tes révisions</span></div><div class="stat"><b>${solid}</b><span>bien ancrées (revues plusieurs fois sans erreur)</span></div><div class="stat"><b>${due}</b><span>à revoir aujourd’hui</span>${due?`<button class="btn" data-a="review" data-v="${esc(l)}">Réviser</button>`:''}</div></div></section>`};
  return hero(`${topbar()}<p>Ton suivi</p><h1>Ta progression</h1><p>${totDone} unité${totDone>1?'s':''} terminée${totDone>1?'s':''} · ${totCards} phrase${totCards>1?'s':''} en révision</p>`)+
@@ -509,7 +559,7 @@ function vLesson(){
   <div>${(L.g.ex||[]).map(([e,f])=>`<div class="sent">${playBtn(E(e))}<div><span class="en">${esc(E(e))}</span><small>${esc(f)}</small></div></div>`).join('')}</div>
   <button class="btn" data-a="next">Continuer</button>`;
  }else if(st.t==='learn'){
-  h=`<p class="lab">Découverte</p><h2>Les phrases de la leçon</h2><p class="note">Écoute chacune et répète-la à voix haute. Elles rejoindront tes révisions.</p>
+  h=`<p class="lab">Découverte</p><h2>Les phrases de la leçon</h2><p class="note">${AUD()?'Écoute chacune et répète-la à voix haute.':'Lis chacune à voix haute en suivant les règles de prononciation.'} Elles rejoindront tes révisions.</p>
   <div>${L.s.map(([e,f])=>`<div class="sent">${playBtn(E(e))}<div><span class="en">${esc(E(e))}</span><small>${esc(f)}</small></div></div>`).join('')}</div>
   <button class="btn" data-a="next">Passer aux exercices</button>`;
  }else if(st.t==='listen'){
@@ -524,21 +574,21 @@ function vLesson(){
   ${ch!=null?`<div class="fb ${ch===a?'ok':'ko'}"><strong>${ch===a?'Exact':'Pas tout à fait'}</strong><p>${esc(why)}</p></div><button class="btn" data-a="next">Continuer</button>`:''}`;
  }else if(st.t==='write'){
   const r=ss.r;
-  const lbl={ok:['ok','Parfait'],near:['ok','Presque, à une faute près'],close:['ko','Le sens y est, la forme non'],ko:['ko','Pas tout à fait']};
-  h=`<p class="lab">Écriture</p><h2>Traduis en anglais</h2><p class="fr">${esc(sent[1])}</p>
+  const lbl={ok:['ok','Parfait'],accent:['ok','Juste, mais attention aux accents'],near:['ok','Presque, à une faute près'],close:['ko','Le sens y est, la forme non'],ko:['ko','Pas tout à fait']};
+  h=`<p class="lab">Écriture</p><h2>Traduis en ${esc(lname(curLang()).toLowerCase())}</h2><p class="fr">${esc(sent[1])}</p>
   <input type="text" id="w" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ta traduction" value="${esc(ss.txt||'')}"${r?' disabled':''}>
   ${r?`<div class="fb ${lbl[r][0]}"><strong>${lbl[r][1]}</strong><div class="sent">${playBtn(E(sent[0]))}<div><span class="en">${esc(E(sent[0]))}</span>${sent[2]?`<small>Aussi accepté : ${esc(sent[2].map(E).join(' / '))}</small>`:''}</div></div></div><button class="btn" data-a="next">Continuer</button>`
   :`<div class="actions"><button class="btn" data-a="check">Vérifier</button><button class="btn alt" data-a="giveup">Je ne sais pas</button></div>`}`;
  }else if(st.t==='speak'||st.t==='flash'){
   const rv=ss.rv;
   h=`<p class="lab">${st.t==='speak'?'Expression orale':'Rappel'}</p><h2>${st.t==='speak'?'Dis-le à voix haute':'Comment dit-on ?'}</h2><p class="fr">${esc(sent[1])}</p>
-  ${st.t==='speak'&&D&&!rv?`<button class="mic${ss.on?' on':''}" data-a="mic">${ss.on?'J’écoute… touche pour arrêter':'Parler'}</button>`:''}
+  ${st.t==='speak'&&DIC()&&!rv?`<button class="mic${ss.on?' on':''}" data-a="mic">${ss.on?'J’écoute… touche pour arrêter':'Parler'}</button>`:''}
   ${ss.heard||ss.part?`<p class="heard" id="heard">Entendu : ${esc(((ss.heard||'')+' '+(ss.part||'')).trim())}</p>`:''}
   ${rv?`<div class="fb ${ss.auto==null?'ok':ss.auto?'ok':'ko'}">${ss.auto!=null?`<strong>${ss.auto?'Bien prononcé':'Pas encore ça'}</strong>`:''}<div class="sent">${playBtn(E(sent[0]))}<div><span class="en">${esc(E(sent[0]))}</span></div></div></div>
    ${ss.auto!=null?'<button class="btn" data-a="next">Continuer</button>':`<p class="lab">Comment c’était ?</p><div class="rates"><button class="btn alt" data-a="rate" data-v="0">Raté</button><button class="btn alt" data-a="rate" data-v="1">Hésité</button><button class="btn" data-a="rate" data-v="2">Facile</button></div>`}`
-  :`<button class="btn${st.t==='speak'&&D?' alt':''}" data-a="reveal">${st.t==='speak'&&D?'Voir la réponse sans parler':'Voir la réponse'}</button>`}`;
+  :`<button class="btn${st.t==='speak'&&DIC()?' alt':''}" data-a="reveal">${st.t==='speak'&&DIC()?'Voir la réponse sans parler':'Voir la réponse'}</button>`}`;
  }else if(st.t==='text'){
-  h=`<p class="lab">Lecture</p><h2>${esc(L.title.replace(/^Lecture : /,''))}</h2><p class="note">Lis le texte, écoute un paragraphe si besoin, puis réponds aux questions.</p>
+  h=`<p class="lab">Lecture</p><h2>${esc(L.title.replace(/^Lecture : /,''))}</h2><p class="note">Lis le texte${AUD()?', écoute un paragraphe si besoin,':''} puis réponds aux questions.</p>
   <div>${L.text.map(([e,f])=>`<div class="sent">${playBtn(E(e))}<div><span class="para">${esc(E(e))}</span>${ss.fr?`<small>${esc(f)}</small>`:''}</div></div>`).join('')}</div>
   <button class="btn alt" data-a="frtoggle">${ss.fr?'Masquer la traduction':'Afficher la traduction'}</button><button class="btn" data-a="next">Répondre aux questions</button>`;
  }else if(st.t==='audio'){
@@ -547,12 +597,12 @@ function vLesson(){
   <button class="btn" data-a="next">Répondre aux questions</button>`;
  }else if(st.t==='dialogue'){
   const first=L.d[0][0];
-  h=`<p class="lab">${st.tr?'Transcription':'Dialogue'}</p><h2>${st.tr?'Relis en écoutant':'La scène complète'}</h2><button class="btn" data-a="scene">Écouter la scène</button>
+  h=`<p class="lab">${st.tr?'Transcription':'Dialogue'}</p><h2>${st.first?'Lis la scène':st.tr?'Relis en écoutant':'La scène complète'}</h2>${AUD()?'<button class="btn" data-a="scene">Écouter la scène</button>':''}
   <div class="duo">${L.d.map((l,k)=>`<div class="line${l[0]===first?'':' r'}${ss.now===k?' now':''}" id="l${k}"><span class="who">${esc(l[0])}</span><span class="en">${esc(E(l[1]))}</span>${ss.fr?`<small>${esc(l[2])}</small>`:''}</div>`).join('')}</div>
-  <button class="btn alt" data-a="frtoggle">${ss.fr?'Masquer la traduction':'Afficher la traduction'}</button><button class="btn" data-a="next">${st.tr?'Continuer':'Terminer'}</button>`;
+  <button class="btn alt" data-a="frtoggle">${ss.fr?'Masquer la traduction':'Afficher la traduction'}</button><button class="btn" data-a="next">${st.first?'Répondre aux questions':st.tr?'Continuer':'Terminer'}</button>`;
  }else{
   const pct=V.tot?Math.round(V.ok/V.tot*100):null;
-  if(V.test){const lv=levelOf(V.lid),nx=LEVELS[LEVELS.findIndex(x=>x[0]===lv)+1];
+  if(V.test){const lv=levelOf(V.lid),LVt=lvOf(PACK),nx=LVt[LVt.findIndex(x=>x[0]===lv)+1];
    h=`<p class="lab">Bilan ${esc(lv)}</p><h2>${V.pass?'Niveau '+esc(lv)+' validé':'Pas encore validé'}</h2><p class="score">${pct??0} %</p><p>${V.ok} bonne${V.ok>1?'s':''} réponse${V.ok>1?'s':''} sur ${V.tot}. Il faut 70 % pour valider.</p>
    <p class="note">${V.pass?'Les erreurs du bilan reviendront dans tes révisions.':'Revois les leçons où tu as hésité : les phrases ratées reviennent dès demain dans tes révisions.'}</p>
    ${V.pass&&nx?`<button class="btn" data-a="levelup" data-v="${nx[0]}">Passer au niveau ${nx[0]}</button>`:''}${V.pass?'':`<button class="btn" data-a="retest" data-v="${esc(V.lid)}">Refaire le bilan</button>`}<button class="btn alt" data-a="course">Retour au parcours</button>`;
@@ -565,7 +615,7 @@ function vLesson(){
  return `<div class="wrap"><div class="bar"><button class="x" data-a="quit">Quitter</button><div class="prog"><i style="width:${(V.i)/(n-1)*100}%"></i></div><span class="cnt">${Math.min(V.i+1,n-1)}/${n-1}</span></div><div class="step">${h}</div></div>`;
 }
 function render(){
- applyTheme();
+ applyTheme();setPack();
  if(!PACK){app.innerHTML=hero(`<p class="brand">Polyglotte</p><h1>${LOADERR?'Le cours n’a pas pu être chargé':'Chargement du cours…'}</h1>${LOADERR?'<button class="cta" data-a="reload">Réessayer</button>':''}`);return}
  if(V.name==='course'&&!CP())V={name:'home'};
  const f={lang:vLang,level:vLevel,test:vTest,opts:vOpts,home:vHome,course:vCourse,progress:vProgress,save:vSave,import:vImport,lesson:vLesson}[V.name]||vHome;
@@ -577,6 +627,7 @@ const top0=()=>window.scrollTo(0,0);
 /* ---------- Actions ---------- */
 function result(ok,lid,s){V.tot++;if(ok)V.ok++;if(lid&&s!=null)grade(lid,s,ok)}
 function act(a,v){
+ setPack();
  if(a!=='menu'&&a!=='theme'&&a!=='checkupd')MENU=false;
  if(a==='menu'&&!MENU)UPDMSG='';
  const st=V.name==='lesson'?V.steps[V.i]:null,ss=V.ss;
@@ -627,7 +678,7 @@ function act(a,v){
   if(st.t==='listen'){result(+v===st.s,st.lid,st.s);say(E(L.s[st.s][0]))}
   else result(+v===L.q[st.q][2]);
   render();return}
- case 'check':{const w=document.getElementById('w');ss.txt=w?w.value:'';ss.r=judge(ss.txt,L.s[st.s]);result(ss.r==='ok'||ss.r==='near',st.lid,st.s);say(E(L.s[st.s][0]));render();return}
+ case 'check':{const w=document.getElementById('w');ss.txt=w?w.value:'';ss.r=judge(ss.txt,L.s[st.s]);result(ss.r==='ok'||ss.r==='near'||ss.r==='accent',st.lid,st.s);say(E(L.s[st.s][0]));render();return}
  case 'giveup':ss.r='ko';result(false,st.lid,st.s);say(E(L.s[st.s][0]));render();return;
  case 'reveal':if(D&&ss.on)D.stop().catch(()=>{});ss.on=false;ss.rv=true;say(E(L.s[st.s][0]));render();return;
  case 'rate':result(+v>0,st.lid,st.s);act('next');return;
@@ -689,11 +740,13 @@ function migrate(x){
  return x;
 }
 async function loadPack(){
- try{const r=await fetch('packs/en.json');if(!r.ok)throw 0;PACK=await r.json();
-  LESSONS={};Object.values(PACK.levels).forEach(ls=>ls.forEach(L=>{LESSONS[L.id]=L}));
-  if(V.name==='lesson'&&V.steps.some(s=>s.lid&&!LESSONS[s.lid]))V={name:'home'};
- }catch(e){LOADERR=true}
- render();
+ await Promise.all(AVAIL.map(async([l])=>{
+  try{const r=await fetch('packs/'+l+'.json');if(!r.ok)throw 0;const pk=await r.json();PACKS[l]=pk;
+   Object.values(pk.levels).forEach(ls=>ls.forEach(L=>{LESSONS[L.id]=L}));
+  }catch(e){if(l==='en')LOADERR=true}
+  render();
+ }));
+ if(V.name==='lesson'&&V.steps.some(s=>s.lid&&!LESSONS[s.lid])){V={name:'home'};render()}
 }
 function start(d){
  try{const x=migrate(JSON.parse(localStorage.getItem('polyglotte-v1')||'null'));if(x&&x.v===3)S=x}catch(e){}
@@ -729,7 +782,7 @@ function webDictation(){
  return api;
 }
 if(!window.claude){
- window.POLY_VER='153b11b7c2';
+ window.POLY_VER='1aae6b1551';
  const w=webDictation();
  if(w){D=w;
   w.onPartial(({text})=>{V.ss.part=text;const h=document.getElementById('heard');if(h)h.textContent='Entendu : '+((V.ss.heard||'')+' '+text).trim();else render()});
