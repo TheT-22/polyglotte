@@ -782,7 +782,7 @@ function webDictation(){
  return api;
 }
 if(!window.claude){
- window.POLY_VER='6c6bb5d62d';
+ window.POLY_VER='574def1d21';
  const w=webDictation();
  if(w){D=w;
   w.onPartial(({text})=>{V.ss.part=text;const h=document.getElementById('heard');if(h)h.textContent='Entendu : '+((V.ss.heard||'')+' '+text).trim();else render()});
