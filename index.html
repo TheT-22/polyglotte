@@ -179,7 +179,7 @@ const DT=()=>dataOf((CP()||{lang:'en'}).lang);
 const LNAMES={en:'Anglais',es:'Espagnol',it:'Italien',de:'Allemand',pt:'Portugais',co:'Corse'};
 const lname=l=>PACK&&l===PACK.lang?PACK.name:(LNAMES[l]||String(l).toUpperCase());
 const packFor=l=>PACK&&PACK.lang===l?PACK:null;
-function courseStats(c){const pk=packFor(c.lang),ls=pk?(pk.levels[c.level]||[]):[],dn=dataOf(c.lang).done,n=ls.filter(x=>dn[x.id]).length;return {n,tot:ls.length,pct:ls.length?Math.round(n/ls.length*100):0,next:ls.find(x=>!dn[x.id])||null}}
+function courseStats(c){const pk=packFor(c.lang),ls=pk?(pk.levels[c.level]||[]):[],dn=c._d?((c._d[c.lang]||{}).done||{}):dataOf(c.lang).done,n=ls.filter(x=>dn[x.id]).length;return {n,tot:ls.length,pct:ls.length?Math.round(n/ls.length*100):0,next:ls.find(x=>!dn[x.id])||null}}
 const newId=()=>'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 let V={name:'home'};
 let UPD=false,SWREG=null;
@@ -288,6 +288,61 @@ function buildReview(){
  V={name:'lesson',lid:null,review:true,steps:st,i:0,ss:{},ok:0,tot:0};
 }
 
+/* ---------- Sauvegarde dans un fichier ---------- */
+const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+function frDate(iso){const d=new Date(iso);return isNaN(d)?String(iso):d.getDate()+' '+MOIS[d.getMonth()]+' '+d.getFullYear()}
+async function doExport(){
+ const now=new Date().toISOString(),name='polyglotte-progression-'+today()+'.json';
+ const txt=JSON.stringify({app:'polyglotte',format:1,exported:now,state:Object.assign({},S,{lastExport:undefined})},null,1);
+ let ok=false;
+ try{const f=new File([txt],name,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Sauvegarde Polyglotte'});ok=true}
+ }catch(e){if(e&&e.name==='AbortError'){V.msg='Export annulé.';render();return}}
+ if(!ok){try{const u=URL.createObjectURL(new Blob([txt],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);ok=true}catch(e){}}
+ if(ok){S.lastExport=now;save();V.msg='Sauvegarde créée : '+name+'. Garde ce fichier en lieu sûr (Fichiers, iCloud Drive…).'}
+ else V.msg='L’export n’a pas pu se faire sur cet appareil.';
+ render();
+}
+function cleanState(raw){
+ if(!raw||typeof raw!=='object')return null;
+ const x=migrate(JSON.parse(JSON.stringify(raw)));if(!x||x.v!==3)return null;
+ const LV=LEVELS.map(l=>l[0]),okL=l=>typeof l==='string'&&/^[a-z]{2,8}$/.test(l),okD=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d),okId=k=>typeof k==='string'&&k.length<40;
+ const out={v:3,courses:[],active:null,data:{},updated:Date.now()};
+ (Array.isArray(x.courses)?x.courses:[]).forEach(c=>{if(!c||!okL(c.lang)||!LV.includes(c.level))return;
+  const o={};Object.keys(DEF).forEach(k=>{o[k]=k==='variant'?(c.opts&&c.opts.variant==='us'?'us':'uk'):!!(c.opts&&c.opts[k])});
+  if(!out.courses.some(y=>y.lang===c.lang&&y.level===c.level))out.courses.push({id:newId(),lang:c.lang,level:c.level,opts:o,created:+c.created||0,last:+c.last||0})});
+ Object.keys(x.data||{}).forEach(l=>{if(!okL(l))return;const d=x.data[l]||{},r={cards:{},done:{},passed:{}};
+  Object.keys(d.cards||{}).forEach(k=>{const c=d.cards[k];if(okId(k)&&c&&okD(c.due))r.cards[k]={b:Math.max(0,Math.min(5,parseInt(c.b)||0)),due:c.due}});
+  Object.keys(d.done||{}).forEach(k=>{if(okId(k))r.done[k]=String(d.done[k]).slice(0,10)});
+  Object.keys(d.passed||{}).forEach(k=>{if(LV.includes(k))r.passed[k]=String(d.passed[k]).slice(0,10)});
+  out.data[l]=r});
+ return out;
+}
+function readImport(file){
+ if(!file)return;
+ if(file.size>5e6){V.msg='Ce fichier est trop volumineux pour être une sauvegarde Polyglotte.';render();return}
+ const fr=new FileReader();
+ fr.onload=()=>{let j=null;try{j=JSON.parse(fr.result)}catch(e){}
+  const st=j&&j.app==='polyglotte'?cleanState(j.state):null;
+  if(!st){V.msg='Ce fichier n’est pas une sauvegarde Polyglotte valide.';render();return}
+  V={name:'import',imp:{state:st,date:typeof j.exported==='string'?j.exported:null}};render();top0()};
+ fr.onerror=()=>{V.msg='Le fichier n’a pas pu être lu.';render()};
+ fr.readAsText(file);
+}
+function applyImport(mode){
+ const x=V.imp.state;
+ if(mode==='replace'){S=Object.assign(x,{lastExport:S.lastExport});S.active=S.courses.length?S.courses[0].id:null}
+ else{
+  x.courses.forEach(c=>{if(!S.courses.some(y=>y.lang===c.lang&&y.level===c.level))S.courses.push(c)});
+  Object.keys(x.data).forEach(l=>{const d=dataOf(l),e=x.data[l];
+   Object.keys(e.done).forEach(k=>{if(!d.done[k])d.done[k]=e.done[k]});
+   Object.keys(e.passed).forEach(k=>{if(!d.passed[k])d.passed[k]=e.passed[k]});
+   Object.keys(e.cards).forEach(k=>{const a=d.cards[k],b=e.cards[k];if(!a||b.b>a.b||(b.b===a.b&&b.due>a.due))d.cards[k]=b})});
+  if(!CP()&&S.courses.length)S.active=S.courses[0].id;
+ }
+ save();V={name:'progress',msg:mode==='replace'?'Progression remplacée par la sauvegarde.':'Sauvegarde fusionnée avec ta progression.'};
+}
+
 /* ---------- Vues ---------- */
 function hero(inner){return `<header class="hero"><div class="wrap">${inner}</div></header>`}
 function vLang(){
@@ -379,7 +434,22 @@ function vProgress(){
    return `<div class="lvrow${on?' cur':''}"><div class="hd"><b>${c}</b><span>${nm}</span>${d.passed[c]?'<span class="badge ok">Bilan validé</span>':on?'<span class="badge on">En cours</span>':''}<em>${k}/${ls.length} · ${p} %</em></div><div class="mini${d.passed[c]?' ok':''}"><i style="width:${p}%"></i></div></div>`}).join('')}</div>
   <p class="grp">Révisions</p><div class="stats"><div class="stat"><b>${C.length}</b><span>phrases dans tes révisions</span></div><div class="stat"><b>${solid}</b><span>bien ancrées (revues plusieurs fois sans erreur)</span></div><div class="stat"><b>${due}</b><span>à revoir aujourd’hui</span>${due?`<button class="btn" data-a="review" data-v="${esc(l)}">Réviser</button>`:''}</div></div></section>`};
  return hero(`<div class="top"><p class="brand">Polyglotte</p><button class="ghost" data-a="home">Accueil</button></div><p>Ton suivi</p><h1>Ta progression</h1><p>${totDone} unité${totDone>1?'s':''} terminée${totDone>1?'s':''} · ${totCards} phrase${totCards>1?'s':''} en révision</p>`)+
- (langs.length?langs.map(sec).join(''):`<section class="wrap"><p class="note">Aucun apprentissage pour l’instant.</p><div class="actions" style="margin-top:12px"><button class="btn" data-a="new">Commencer un apprentissage</button></div></section>`);
+ (langs.length?langs.map(sec).join(''):`<section class="wrap"><p class="note">Aucun apprentissage pour l’instant.</p><div class="actions" style="margin-top:12px"><button class="btn" data-a="new">Commencer un apprentissage</button></div></section>`)+
+ `<section class="wrap"><h2>Sauvegarde</h2><p class="note">Ta progression est enregistrée sur cet appareil. Exporte-la dans un fichier pour la garder en sécurité ou la transférer sur un autre appareil, puis importe ce fichier là où tu veux la retrouver.</p>
+ <p class="note" style="margin-top:6px">${S.lastExport?'Dernière sauvegarde : '+esc(frDate(S.lastExport)):'Aucune sauvegarde pour l’instant.'}</p>
+ <div class="actions" style="margin-top:12px"><button class="btn" data-a="export">Exporter ma progression</button><button class="btn alt" data-a="import">Importer une sauvegarde</button></div>
+ <input type="file" id="imp" accept=".json,application/json" hidden>${V.msg?`<p class="note" role="status" style="margin-top:10px">${esc(V.msg)}</p>`:''}</section>`;
+}
+function vImport(){
+ const x=V.imp,cs=x.state.courses,nd=Object.values(x.state.data).reduce((a,d)=>a+Object.keys(d.done).length,0),nc=Object.values(x.state.data).reduce((a,d)=>a+Object.keys(d.cards).length,0);
+ return hero(`<div class="top"><p class="brand">Polyglotte</p><button class="ghost" data-a="progress">Annuler</button></div><p>Importer une sauvegarde</p><h1>Que faire de cette sauvegarde ?</h1>`)+
+ `<section class="wrap"><div class="lvrow"><div class="hd"><span class="big">Contenu du fichier</span></div>
+  <p class="note">${x.date?'Sauvegarde du '+esc(frDate(x.date))+' · ':''}${nd} unité${nd>1?'s':''} terminée${nd>1?'s':''} · ${nc} phrase${nc>1?'s':''} en révision</p>
+  ${cs.length?`<p class="note">${cs.map(c=>{const t=courseStats(Object.assign({},c,{_d:x.state.data}));return esc(lname(c.lang)+' – '+c.level+' – '+t.n+'/'+t.tot)}).join(' · ')}</p>`:''}</div>
+ <div class="actions" style="margin-top:16px"><button class="btn" data-a="impmerge">Fusionner avec ma progression actuelle</button>
+ <p class="note">Recommandé : tu gardes tout ce qui a été fait ici et dans la sauvegarde.</p>
+ <button class="btn alt" data-a="impreplace">Remplacer ma progression actuelle</button>
+ <p class="note">Tout ce qui a été fait sur cet appareil est remplacé par le contenu du fichier.</p></div></section>`;
 }
 function vLesson(){
  const st=V.steps[V.i],n=V.steps.length,ss=V.ss,L=st.lid?lessonOf(st.lid):null;
@@ -448,7 +518,7 @@ function vLesson(){
 function render(){
  if(!PACK){app.innerHTML=hero(`<p class="brand">Polyglotte</p><h1>${LOADERR?'Le cours n’a pas pu être chargé':'Chargement du cours…'}</h1>${LOADERR?'<button class="cta" data-a="reload">Réessayer</button>':''}`);return}
  if(V.name==='course'&&!CP())V={name:'home'};
- const f={lang:vLang,level:vLevel,test:vTest,opts:vOpts,home:vHome,course:vCourse,progress:vProgress,lesson:vLesson}[V.name]||vHome;
+ const f={lang:vLang,level:vLevel,test:vTest,opts:vOpts,home:vHome,course:vCourse,progress:vProgress,import:vImport,lesson:vLesson}[V.name]||vHome;
  app.innerHTML=(UPD&&V.name!=='lesson'&&V.name!=='test'?'<div class="upd" role="status"><div class="wrap"><span>Une nouvelle version de l’application est prête.</span><button data-a="update">Mettre à jour</button></div></div>':'')+f();
  const w=document.getElementById('w');if(w&&!w.disabled)w.focus({preventScroll:true});
 }
@@ -518,6 +588,10 @@ function act(a,v){
  case 'scene':sayDialogue(L);return;
  case 'variant':V.draft.opts.variant=v;render();return;
  case 'retest':buildTest(v);break;
+ case 'export':doExport();return;
+ case 'import':{const i=document.getElementById('imp');if(i){i.value='';i.click()}return}
+ case 'impmerge':applyImport('merge');break;
+ case 'impreplace':applyImport('replace');break;
  case 'update':if(SWREG&&SWREG.waiting)SWREG.waiting.postMessage('skipWaiting');else location.reload();return;
  case 'frtoggle':ss.fr=!ss.fr;render();return;
  default:return;
@@ -531,6 +605,7 @@ function evalSpeech(){
 }
 
 app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;act(b.dataset.a,b.dataset.v)});
+app.addEventListener('change',e=>{if(e.target.id==='imp'&&e.target.files)readImport(e.target.files[0])});
 app.addEventListener('input',e=>{if(e.target.id==='w')V.ss.txt=e.target.value});
 app.addEventListener('keydown',e=>{if(e.target.id==='w'&&e.key==='Enter'){e.preventDefault();act('check')}});
 
