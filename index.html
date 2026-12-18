@@ -29,6 +29,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
 .wrap{max-width:680px;margin:0 auto;padding-inline:max(16px,4vw)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .sel{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:14px;background:var(--card,rgba(127,127,127,.08))}.sel select{font:inherit;padding:10px;border-radius:10px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit}.sel small{display:block;opacity:.7}
+.btn.danger{background:#b3261e;color:#fff;border-color:#b3261e}.btn.alt.danger{background:transparent;color:light-dark(#b3261e,#ff8a80);border:1px solid currentColor}
 </style>
 </head>
 <body>
@@ -513,7 +514,7 @@ function vOpts(){
  <div class="actions" style="margin-top:20px">${any?'':'<p class="note">Sans exercice, la leçon se limite à la découverte des phrases.</p>'}
  ${V.edit?`<button class="btn alt" data-a="toLevelEdit">Changer de niveau (actuel : ${V.draft.level})</button>`:''}
  <button class="btn" data-a="finish">${V.edit?'Enregistrer':'Créer mon programme'}</button>
- ${V.edit?(V.rm?'<p class="note">Ta progression et tes révisions sont conservées : si tu reprends ce niveau plus tard, tu repartiras où tu en étais.</p><button class="btn alt" data-a="remove">Confirmer : retirer de l’accueil</button>':'<button class="btn alt" data-a="remove">Retirer cet apprentissage de l’accueil</button>'):''}</div></section>`;
+ ${V.edit?(V.wipe?'<p class="note">Tout ce que tu as fait au niveau '+esc(V.draft.level)+' sera effacé : leçons terminées, phrases en révision et bilan. Les autres niveaux ne sont pas touchés. C’est définitif ; pense à faire une sauvegarde avant si tu veux pouvoir revenir en arrière (⚙︎ › Sauvegarde et import).</p><button class="btn danger" data-a="removewipe">Confirmer : retirer et effacer définitivement</button><button class="btn alt" data-a="rmcancel">Annuler</button>':V.rm?'<p class="note">Que veux-tu faire de ta progression au niveau '+esc(V.draft.level)+' ?</p><button class="btn alt" data-a="remove">Retirer et garder ma progression</button><p class="note">Si tu reprends ce niveau plus tard, tu repartiras où tu en étais.</p><button class="btn alt danger" data-a="wipeask">Retirer et effacer ma progression</button><button class="btn alt" data-a="rmcancel">Annuler</button>':'<button class="btn alt" data-a="remove">Retirer cet apprentissage de l’accueil</button>'):''}</div></section>`;
 }
 function vCourse(){
  const P=CP(),o=P.opts,due=dueCards().length,learnt=Object.keys(DT().cards).length;
@@ -676,6 +677,13 @@ function act(a,v){
  case 'resume':{S.active=v;const c=CP();if(!c){V={name:'home'};break}const s=courseStats(c);if(s.next){c.last=Date.now();save();buildLesson(s.next.id)}else V={name:'course'};break}
  case 'course':V={name:'course'};break;
  case 'progress':V={name:'progress'};break;
+ case 'wipeask':V.wipe=true;render();return;
+ case 'rmcancel':V.rm=false;V.wipe=false;render();return;
+ case 'removewipe':{const c=CP(),d=dataOf(c.lang),ids=new Set(((PACKS[c.lang]||{}).levels||{})[c.level]?PACKS[c.lang].levels[c.level].map(L=>L.id):[]);
+  Object.keys(d.done).forEach(k=>{if(ids.has(k))delete d.done[k]});
+  Object.keys(d.cards).forEach(k=>{const lid=k.replace(/-\d+$/,'');if(ids.has(lid))delete d.cards[k]});
+  delete d.passed[c.level];
+  S.courses=S.courses.filter(x=>x.id!==S.active);S.active=S.courses.length?S.courses[0].id:null;save();V={name:'home'};break}
  case 'remove':if(!V.rm){V.rm=true;render();return}S.courses=S.courses.filter(c=>c.id!==S.active);S.active=S.courses.length?S.courses[0].id:null;save();V={name:'home'};break;
  case 'toLang':V={name:'lang'};break;
  case 'level':V.draft.level=v;V={name:'opts',draft:V.draft,edit:V.edit};break;
@@ -819,7 +827,7 @@ function webDictation(){
  return api;
 }
 if(!window.claude){
- window.POLY_VER='593a005e97';
+ window.POLY_VER='4c9bbb93a6';
  const w=webDictation();
  if(w){D=w;
   w.onPartial(({text})=>{V.ss.part=text;const h=document.getElementById('heard');if(h)h.textContent='Entendu : '+((V.ss.heard||'')+' '+text).trim();else render()});
