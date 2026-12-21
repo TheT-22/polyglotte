@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Polyglotte</title>
-<meta name="description" content="Apprendre l’anglais de A1 à C2 : grammaire, vocabulaire, lecture, écoute, écriture et oral.">
+<meta name="description" content="Apprendre l’anglais, le corse et le chinois : grammaire, vocabulaire, lecture, écoute, écriture et oral.">
 <meta name="theme-color" content="#5536c9">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -31,7 +31,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
 .sel{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:14px;background:var(--card,rgba(127,127,127,.08))}.sel select{font:inherit;padding:10px;border-radius:10px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit}.sel small{display:block;opacity:.7}
 .btn.danger{background:#b3261e;color:#fff;border-color:#b3261e}.btn.alt.danger{background:transparent;color:light-dark(#b3261e,#ff8a80);border:1px solid currentColor}
 .zh{display:inline}ruby{ruby-position:over;margin:0 .02em}rt{font-size:.52em;letter-spacing:0;opacity:.75;font-weight:400}.trdl{display:block;font-size:.8em;opacity:.6;margin-top:.2em;font-weight:400}.en ruby,.para ruby{line-height:2.1}
-.hzbox{display:flex;justify-content:center;margin:.6em 0}.hzw{width:min(260px,78vw);aspect-ratio:1;background:var(--soft);border-radius:18px;touch-action:none;-webkit-user-select:none;user-select:none;background-image:linear-gradient(to right,transparent calc(50% - 1px),var(--line) calc(50% - 1px),var(--line) calc(50% + 1px),transparent calc(50% + 1px)),linear-gradient(to bottom,transparent calc(50% - 1px),var(--line) calc(50% - 1px),var(--line) calc(50% + 1px),transparent calc(50% + 1px))}.hzw svg{display:block}.hzpy{color:var(--red)}.hzopts{display:grid;grid-template-columns:repeat(2,1fr);gap:.6em}.hzo{font-size:2.4em;text-align:center;padding:.35em 0}.row2{display:flex;gap:.6em;flex-wrap:wrap}.row2 .btn{flex:1}
+.hzbox{display:flex;justify-content:center;margin:.6em 0}.hzw{width:min(260px,78vw);aspect-ratio:1;background:var(--soft);border-radius:18px;touch-action:none;-webkit-user-select:none;user-select:none;background-image:linear-gradient(to right,transparent calc(50% - 1px),var(--line) calc(50% - 1px),var(--line) calc(50% + 1px),transparent calc(50% + 1px)),linear-gradient(to bottom,transparent calc(50% - 1px),var(--line) calc(50% - 1px),var(--line) calc(50% + 1px),transparent calc(50% + 1px))}.hzw svg{display:block}.hzpl{display:flex;justify-content:center}.line[data-a]{cursor:pointer}.hzpy{color:var(--red)}.hzopts{display:grid;grid-template-columns:repeat(2,1fr);gap:.6em}.hzo{font-size:2.4em;text-align:center;padding:.35em 0}.row2{display:flex;gap:.6em;flex-wrap:wrap}.row2 .btn{flex:1}
 </style>
 </head>
 <body>
@@ -67,7 +67,7 @@ section h2{font-size:24px;margin-bottom:12px}
 .num{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--soft)}
 .row.on .num{background:var(--red);color:var(--on-acc)}
 .row small{display:block;color:var(--mute);font-size:14px}
-.tag{margin-left:auto;font-size:13px;color:var(--mute);white-space:nowrap}
+.tag{margin-left:auto;flex:none;font-size:13px;color:var(--mute);white-space:nowrap}.row>span:nth-child(2){min-width:0;flex:1}
 .row.on .tag{color:var(--red);font-weight:700}
 .note{color:var(--mute);font-size:14px}
 .langs{display:flex;flex-wrap:wrap;gap:8px}
@@ -218,7 +218,7 @@ const CP=()=>(S.courses||[]).find(c=>c.id===S.active)||null;
 const HAS=()=>!!(S.courses&&S.courses.length);
 const dataOf=l=>{S.data=S.data||{};const d=S.data[l]=S.data[l]||{};d.cards=d.cards||{};d.done=d.done||{};d.passed=d.passed||{};return d};
 const DT=()=>dataOf((CP()||{lang:'en'}).lang);
-const LNAMES={en:'Anglais',es:'Espagnol',it:'Italien',de:'Allemand',pt:'Portugais',co:'Corse'};
+const LNAMES={en:'Anglais',es:'Espagnol',it:'Italien',de:'Allemand',pt:'Portugais',co:'Corse',zh:'Chinois'};
 const lname=l=>PACKS[l]?PACKS[l].name:(LNAMES[l]||String(l).toUpperCase());
 const packFor=l=>PACKS[l]||null;
 function courseStats(c){const pk=packFor(c.lang),ls=pk?(pk.levels[c.level]||[]):[],dn=c._d?((c._d[c.lang]||{}).done||{}):dataOf(c.lang).done,n=ls.filter(x=>dn[x.id]).length;return {n,tot:ls.length,pct:ls.length?Math.round(n/ls.length*100):0,next:ls.find(x=>!dn[x.id])||null}}
@@ -294,23 +294,12 @@ function pickVoices(lg){
  const l=voicesFor(lg),pref=vPref()[lg],u=l.find(v=>v.voiceURI===pref);
  return u?[u,...l.filter(v=>v!==u)]:l;
 }
-/* Distribution des voix : une voix par personnage, masculine ou féminine selon le rôle. */
+/* Distribution des voix : le pack donne le genre de chaque personnage (champ vx) ;
+   on cherche ici une voix qui lui correspond, sinon on change la hauteur. */
 const VFEM=/(^|[^a-z])(samantha|karen|moira|tessa|kate|serena|fiona|martha|victoria|allison|ava|susan|zoe|nicky|veena|catherine|agnes|kathy|vicki|princess|alice|federica|paola|emma|giorgia|elsa|tingting|ting-ting|lili|lilian|yu-shu|yushu|meijia|mei-jia|sinji|shasha|xiaoxiao|xiaoyi|xiaohan|xiaomo|huihui|yaoyao|amélie|amelie|audrey|aurélie|marie|joana|libby|sonia|hazel|zira|aria|jenny|michelle|natasha|isabella|female|femme|femminile|donna|女)/i;
 const VMAS=/(^|[^a-z])(daniel|arthur|aaron|fred|rishi|tom|alex|oliver|gordon|lee|ralph|albert|bruce|junior|evan|nathan|reed|luca|cosimo|diego|li-mu|limu|yunjian|yunxi|yunyang|yunye|kangkang|thomas|nicolas|george|ryan|guy|christopher|eric|william|brian|liam|male|homme|maschile|uomo|男)/i;
 function vGender(v){const n=v.name||'';return VFEM.test(n)?'f':VMAS.test(n)?'m':''}
-const SPF=new Set('Alice Amy Ana Anna Chloe Clara Ella Emily Emma Eva Fiona Grace Grandma Hana Hannah Jane Jess Julia Julie Kate Laura Lea Léa Lily Lisa Lucy Maya Mia Mother Mum Nina Nora Olivia Rachel Ruby Sara Sarah Sophie Woman Yuki Zoe Chjara Ghjulia Lena Maria Paula Mamma Minnanna Figliola Zitella Liceana Candidata Cunsigliera Direttrice Impiegata Patrona Signora Spettatrice Venditrice Vicina Visitatrice Lucciardi 安娜 小雨 妈妈 女士 女孩 由美'.split(' '));
-const SPM=new Set('Ben Dad Dan David Ethan Grandpa Grant Hugo Ian Jack James Julien Leo Liam Lucas Marco Mark Martin Matt Max Mike Nick Noah Omar Oscar Owen Paul Paulo Peter Rob Ryan Simon Tom Will Mr Price Babbu Camerieru Candidatu Ghjacumu Ghjuvanni Ghjuvan Petru Guardianu Impiegatu Liceanu Luca Macellaru Marcu Matteu Missiavu Merre Paisanu Panatteru Pastore Paulu Petru Piscadore Prufessore Prupietariu Scularu Signore Tumasgiu Turistu Vechju Venditore Viaghjatore Visitatore Zitellu Figliolu Duttore Malatu Rossi 大卫 王明 李明 张明 张经理 王老师 马克 男孩 教练'.split(' '));
-const FWORD=/\b(?:suis|serai|étais|me sens)\s+(?:très\s+|si\s+|vraiment\s+|tellement\s+|un peu\s+|toute?\s+)?(désolée|contente|ravie|prête|fatiguée|enchantée|heureuse|sûre|seule|née|allée|arrivée|venue|partie|restée|étudiante|française|américaine|anglaise|chinoise|japonaise|canadienne|italienne|avocate|perdue|occupée|mariée|morte|inquiète|déçue|surprise|libre et ravie)\b|^Enchantée\b/i;
-const MWORD=/\b(?:suis|serai|étais|me sens)\s+(?:très\s+|si\s+|vraiment\s+|tellement\s+|un peu\s+|tout\s+)?(désolé|content|ravi|prêt|fatigué|enchanté|heureux|sûr|seul|né|allé|arrivé|venu|parti|resté|étudiant|français|américain|anglais|chinois|japonais|canadien|italien|avocat|perdu|occupé|marié|mort|inquiet|déçu|surpris)\b|^Enchanté\b/i;
-function castOf(L){
- const d=L.d||[],names=[...new Set(d.map(l=>l[0]))],G={};
- names.forEach(n=>{if(SPF.has(n))G[n]='f';else if(SPM.has(n))G[n]='m';else{const fr=d.filter(l=>l[0]===n).map(l=>l[2]||'').join(' ');
-  if(FWORD.test(fr))G[n]='f';else if(MWORD.test(fr))G[n]='m'}});
- if(names.length===2)names.forEach((n,i)=>{if(G[n])return;const o=names[1-i],fr=d.filter(l=>l[0]===o).map(l=>l[2]||'').join(' ');
-  if(/\b(madame|mademoiselle)\b/i.test(fr))G[n]='f';else if(/\bmonsieur\b(?!\s+(le|[A-ZÉ]))/i.test(fr)&&!/monsieur le/i.test(fr))G[n]='m'});
- let last='';names.forEach((n,i)=>{if(!G[n]){const known=names.filter(x=>G[x]).map(x=>G[x]);G[n]=(last||known[0]||'m')==='f'?'m':'f'}last=G[n]});
- return G;
-}
+function castOf(L){const G=Object.assign({},L.vx||{});[...new Set((L.d||[]).map(l=>l[0]))].forEach((n,i)=>{if(!G[n])G[n]=i%2?'m':'f'});return G}
 function castVoices(names,G,vs){
  const ok=vs.filter(v=>vScore(v)>-40),pool=ok.length?ok:vs,used=new Set(),R={};
  names.forEach((n,i)=>{const g=G[n]||(i%2?'m':'f');
@@ -326,13 +315,13 @@ function audioSession(){try{if(navigator.audioSession&&navigator.audioSession.ty
 function synth(list,who,plain,G){
  try{if(!window.speechSynthesis)return;audioSession();speechSynthesis.cancel();
   const lg=LANG(),vs=plain?[]:pickVoices(lg);
-  const names=who?[...new Set(who)]:[];let started=false,first=null;UTT=[];
+  const names=G?Object.keys(G):who?[...new Set(who)]:[];let started=false,first=null;UTT=[];
   const C=who&&vs.length?castVoices(names,G||{},vs):null;
   list.forEach((t,k)=>{const u=new SpeechSynthesisUtterance(t);u.lang=lg;u.rate=rate()*(curLang()==='co'?0.9:0.95);
    const i=who?names.indexOf(who[k]):0;const c=C&&C[who[k]];const v=c?c.v:vs[0];if(v)u.voice=v;if(!first)first=v;
-   if(c&&c.pitch!==1)u.pitch=c.pitch;else if(who&&!vs.length&&i%2)u.pitch=0.8;
-   u.onstart=()=>{started=true};UTT.push(u);speechSynthesis.speak(u)});
-  if(first)setTimeout(()=>{if(!started&&UTT.length&&UTT[0].voice===first){markBad(first);synth(list,who,true)}},2200);
+   if(c&&c.pitch!==1)u.pitch=c.pitch;else if(who&&!vs.length)u.pitch=G?(G[who[k]]==='m'?0.75:1.2):(i%2?0.8:1);
+   u.onstart=()=>{started=true;if(who&&list.length>1)hlLine(k)};if(who&&list.length>1&&k===list.length-1)u.onend=()=>hlLine(-1);UTT.push(u);speechSynthesis.speak(u)});
+  if(first)setTimeout(()=>{if(!started&&UTT.length&&UTT[0].voice===first){markBad(first);synth(list,who,true,G)}},2200);
  }catch(e){}
 }
 /* Voix approchée du corse : une voix italienne lit une transcription qui applique
@@ -365,9 +354,17 @@ function say(t){
  if(TTS){TTS.speak(t,{language:LANG(),rate:rate()}).catch(e=>{if(e&&e.code==='not_granted'){TTS=null;synth([t])}});return}
  synth([t]);
 }
+function hlLine(k){if(V.ss)V.ss.now=k<0?null:k;document.querySelectorAll('.line').forEach(el=>el.classList.toggle('now',el.id==='l'+k))}
+const VO=['airy','rounded','glassy','buttery'];
+function sayLine(L,k){
+ if(!AUD()||!L||!L.d[k])return;
+ const l=L.d[k],who=[...new Set(L.d.map(x=>x[0]))],G=castOf(L),co=curLang()==='co',x=co?coToIt(l[1]):E(l[1]);
+ if(TTS){const t0=Date.now();TTS.speak(x,{voice:VO[who.indexOf(l[0])%4],language:co?'it':LANG(),rate:rate()*(co?0.92:1)}).catch(e=>{if(e&&e.code==='not_granted')TTS=null;if(TTSspoke<t0)synth([x],[l[0]],false,G)});return}
+ synth([x],[l[0]],false,G);
+}
 function sayDialogue(L){
  if(!AUD())return;
-  const who=[...new Set(L.d.map(l=>l[0]))],VO=['airy','rounded','glassy','buttery'],G=castOf(L);
+  const who=[...new Set(L.d.map(l=>l[0]))],G=castOf(L);
  if(curLang()==='co'){const xs=L.d.map(l=>coToIt(l[1]));if(TTS){const t0=Date.now();TTS.speak(L.d.map((l,k)=>({text:xs[k],voice:VO[who.indexOf(l[0])%4],language:'it',rate:rate()*0.92,id:'l'+k}))).catch(e=>{if(e&&e.code==='not_granted')TTS=null;if(TTSspoke<t0)synth(xs,L.d.map(l=>l[0]),false,G)});return}synth(xs,L.d.map(l=>l[0]),false,G);return}
  if(TTS){TTS.speak(L.d.map((l,k)=>({text:E(l[1]),voice:VO[who.indexOf(l[0])%4],language:LANG(),rate:rate(),id:'l'+k}))).catch(e=>{if(e&&e.code==='not_granted'){TTS=null;synth(L.d.map(l=>E(l[1])),L.d.map(l=>l[0]),false,G)}});return}
  synth(L.d.map(l=>E(l[1])),L.d.map(l=>l[0]),false,G);
@@ -383,7 +380,9 @@ function canon(s){
 function lev(a,b){const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
 const HANR=/[\u3400-\u9fff〇]+/g;
 const TRAD=()=>!!(CP()&&CP().opts.trad);
-function zhRun(r){const R=PACK&&PACK.ruby&&PACK.ruby[r];if(!R)return r;const h=[...r].map((c,i)=>`<ruby>${c}<rt>${R[0][i]||''}</rt></ruby>`).join('');return `<span class="zh">${h}</span>`}
+const HZK=/^[亻氵辶讠钅饣扌纟冫刂灬宀艹阝彳礻囗殳艮隹丩夬]$/;
+function zhRun(r){if(HZK.test(r))return r;const R=PACK&&PACK.ruby&&PACK.ruby[r];if(!R)return r;const h=[...r].map((c,i)=>`<ruby>${c}<rt>${R[0][i]||''}</rt></ruby>`).join('');return `<span class="zh">${h}</span>`}
+const HZPOLY='了还都长发的呢吧吗么什儿几给和分要会';
 const HZE=c=>'&#'+c.codePointAt(0)+';';
 function zhHtml(html){return html.split(/(<[^>]*>)/).map(p=>p[0]==='<'?p:p.replace(HANR,zhRun)).join('')}
 function zhPy(t){return String(t).replace(HANR,r=>{const R=PACK&&PACK.ruby&&PACK.ruby[r];return R?' '+R[0].join(' ')+' ':r})}
@@ -402,7 +401,7 @@ function judgeZh(ans,sent){
  const [ab,at]=pyParts(a);
  const tg=all.flatMap(x=>{const p=zhPy(x);const q=p.replace(/\bbú\b/g,'bù').replace(/\by[íì]\b/g,'yī');return [pyParts(p),pyParts(q)]});
  if(tg.some(([b,t])=>b===ab&&t===at))return 'ok';
- if(tg.some(([b])=>b===ab))return at===''?'accent':'close';
+ if(tg.some(([b])=>b===ab))return at===''?'accent':'tone';
  const U=x=>x.replace(/ü/g,'u');if(tg.some(([b])=>U(b)===U(ab)))return 'accent';
  const best=Math.min(...tg.map(([b])=>lev(ab,b)/Math.max(b.length,1)));
  return best<=0.08?'near':(best<=0.2?'close':'ko');
@@ -411,7 +410,14 @@ function canonCo(s,strip){
  s=String(s).toLowerCase().normalize('NFC').replace(/[’‘`]/g,"'").replace(/(^|[^a-zàèìòù])mi?o(?=$|[^a-zàèìòù])/g,'$1me').replace(/[«»"“”.,;:!?…()\-]/g,' ').replace(/\s*'\s*/g,"'").replace(/\s+/g,' ').trim();
  return strip?s.normalize('NFD').replace(/[\u0300-\u036f]/g,''):s;
 }
+const NEG={en:/\b(not|never|no|nobody|nothing|nowhere|none|neither|cannot)\b|n't\b/g,co:/(^|\s)(un|ùn|micca|mai|nunda|nimu)(?=\s|$)/g,zh:/[不没別别]/g};
+const negs=(s,l)=>(String(s).match(NEG[l])||[]).length;
 function judge(ans,sent){
+ const r=judge0(ans,sent),l=curLang();if(r!=='near'||(l==='zh'&&!/[\u3400-\u9fff]/.test(ans)))return r;
+ const c=l==='en'?canon:l==='co'?x=>canonCo(x,true):x=>x,n=negs(c(ans),l);
+ return [sent[0],...(sent[2]||[])].some(x=>(negs(c(x),l)>0)===(n>0))?r:'close';
+}
+function judge0(ans,sent){
  if(curLang()==='zh')return judgeZh(ans,sent);
  if(curLang()==='co'){
   const all=[sent[0],...(sent[2]||[])];let a=canonCo(ans);if(!a)return 'ko';
@@ -434,10 +440,21 @@ const lessonOf=lid=>LESSONS[lid];
 const levelOf=lid=>{const p=lid.split('-');return /^[ABC][12]$/.test(p[0])?p[0]:p[1]};
 function grade(lid,i,ok){const C=DT().cards,id=lid+'-'+i;const c=C[id]||{b:0};c.b=ok?Math.min(c.b+1,5):1;c.due=addDays(GAP[c.b]);C[id]=c}
 function dueCards(l){const C=dataOf(l||(CP()||{lang:'en'}).lang).cards,t=today();return Object.keys(C).filter(k=>C[k].due<=t)}
-function buildLesson(lid){
+/* Leçon interrompue (appel, appli fermée) : on garde l’étape atteinte pendant 7 jours. */
+const RK='polyglotte-lecon';
+function keepLesson(){if(V.name!=='lesson'||V.review||V.test||!CP())return;try{localStorage.setItem(RK,JSON.stringify({c:S.active,o:JSON.stringify(CP().opts),lid:V.lid,steps:V.steps,i:V.i,ok:V.ok,tot:V.tot,d:Date.now()}))}catch(e){}}
+function dropLesson(){try{localStorage.removeItem(RK)}catch(e){}}
+function keptLesson(lid,c){
+ try{const r=JSON.parse(localStorage.getItem(RK)||'null');c=c||CP();
+  if(!r||!c||r.c!==c.id||r.lid!==lid||r.o!==JSON.stringify(c.opts)||Date.now()-r.d>6048e5||!(r.i>0)||!Array.isArray(r.steps)||r.i>=r.steps.length-1)return null;
+  return r.steps.every(x=>{const L=x&&lessonOf(x.lid);return L&&(x.s==null||(L.s||[])[x.s])&&(x.q==null||(L.q||[])[x.q])&&(x.j==null||(L.hz||[])[x.j])})?r:null}catch(e){return null}
+}
+function buildLesson(lid,fresh){
  setPack();
  const L=lessonOf(lid),k=L.kind||'g';
  if(k==='test')return buildTest(lid);
+ const kp=fresh?null:keptLesson(lid);
+ if(kp){V={name:'lesson',lid,steps:kp.steps,i:kp.i,ss:{},ok:kp.ok||0,tot:kp.tot||0};return}
  const o=CP().opts,n=o.short?2:3,idx=shuffle(L.s.map((_,i)=>i));
  const pick=j0=>{const a=[];for(let j=0;j<n;j++)a.push(idx[(j0*n+j)%idx.length]);return a};
  const quiz=(all)=>(all?L.q:L.q.slice(0,o.short?2:4)).forEach((_,q)=>st.push({t:'quiz',lid,q,o:shuffle(L.q[q][1].map((_,j)=>j))}));
@@ -496,6 +513,7 @@ function cleanState(raw){
  const out={v:3,courses:[],active:null,data:{},updated:Date.now()};
  (Array.isArray(x.courses)?x.courses:[]).forEach(c=>{if(!c||!okL(c.lang)||!LV.includes(c.level))return;
   const o={};Object.keys(DEF).forEach(k=>{o[k]=k==='variant'?(c.opts&&c.opts.variant==='us'?'us':'uk'):k==='voice'?!(c.opts&&c.opts.voice===false):!!(c.opts&&c.opts[k])});
+  if(c.lang==='zh'){o.trad=!!(c.opts&&c.opts.trad);o.hanzi=!(c.opts&&c.opts.hanzi===false)}
   if(!out.courses.some(y=>y.lang===c.lang&&y.level===c.level))out.courses.push({id:newId(),lang:c.lang,level:c.level,opts:o,created:+c.created||0,last:+c.last||0})});
  Object.keys(x.data||{}).forEach(l=>{if(!okL(l))return;const d=x.data[l]||{},r={cards:{},done:{},passed:{}};
   Object.keys(d.cards||{}).forEach(k=>{const c=d.cards[k];if(okId(k)&&c&&okD(c.due))r.cards[k]={b:Math.max(0,Math.min(5,parseInt(c.b)||0)),due:c.due}});
@@ -569,10 +587,9 @@ function vVoix(){
  return `<p class="grp">Voix de lecture</p><div class="list"><label class="sel"><span><b>Voix ${lg.startsWith('it')?'italienne utilisée pour le corse':lg.startsWith('zh')?'chinoise':'anglaise'}</b><small>La meilleure voix est choisie d’office ; tu peux en préférer une autre.</small></span>
  <select id="vsel">${vs.map(v=>`<option value="${esc(v.voiceURI)}"${cur&&v.voiceURI===cur.voiceURI?' selected':''}>${esc(v.name)}${vScore(v)>=30?' ★':''}</option>`).join('')}</select></label>
  <button class="btn alt" data-a="vtest">Écouter cette voix</button></div>
- ${(()=>{const F=vs.filter(v=>vGender(v)==='f'),M=vs.filter(v=>vGender(v)==='m'),ex=lg.startsWith('it')?['Alice ou Federica','Luca']:lg.startsWith('zh')?['Tingting ou Lili','Li-Mu']:['Kate ou Serena','Daniel ou Arthur'];
-  const miss=!F.length?'de femme (par exemple '+ex[0]+')':!M.length?'d’homme (par exemple '+ex[1]+')':'';
-  return `<p class="note">Dans les dialogues, chaque personnage a sa propre voix, d’homme ou de femme selon le rôle. Voix de femme : ${esc(F[0]?F[0].name:'aucune')} · voix d’homme : ${esc(M[0]?M[0].name:'aucune')}.${miss?` Il manque une voix ${miss} : ${ios?'télécharge-la dans Réglages › Accessibilité › Contenu énoncé › Voix. ':'installe-la dans les réglages de voix de ton appareil. '}En attendant, la même voix joue les deux rôles avec un timbre différent.`:''}</p>`})()}
- <p class="note">${ios?'Aucun son ? Vérifie que l’iPhone n’est pas en mode silencieux. '+'Pour une voix bien plus naturelle sur iPhone : Réglages › Accessibilité › Contenu énoncé › Voix › '+(lg.startsWith('it')?'Italien':lg.startsWith('zh')?'Chinois':'Anglais')+', puis télécharge une voix « améliorée » ou « premium »'+(lg.startsWith('it')?' (par exemple Alice ou Federica)':lg.startsWith('zh')?' (par exemple Tingting ou Lili)':'')+'. Elle apparaîtra ici avec une étoile.':'Les voix marquées d’une étoile sont les plus naturelles. Ton système peut en proposer d’autres à télécharger dans ses réglages de synthèse vocale.'}</p>`;
+ ${(()=>{const F=vs.find(v=>vGender(v)==='f'),M=vs.find(v=>vGender(v)==='m');
+  return `<p class="note">Dans les dialogues, chaque personnage a sa voix, d’homme ou de femme selon son rôle. ${F&&M?`Ici : ${esc(F.name)} et ${esc(M.name)}.`:'Cet appareil ne propose pas les deux à l’application : la même voix joue alors tous les rôles, plus grave pour les hommes et plus aiguë pour les femmes.'}</p>`})()}
+ <p class="note">${ios?'Aucun son ? Vérifie que l’iPhone n’est pas en mode silencieux. Safari ne donne accès qu’aux voix fournies d’origine : les voix téléchargées dans les réglages de l’iPhone ne sont pas utilisables ici.':'Les voix marquées d’une étoile sont les plus naturelles.'}</p>`;
 }
 function vOpts(){
  const o=V.draft.opts,groups=['Contenu','Confort'],any=['grammar','quiz','listen','write','speak','dialogue'].some(k=>o[k]);
@@ -590,13 +607,14 @@ function vCourse(){
  const P=CP(),o=P.opts,due=dueCards().length,learnt=Object.keys(DT().cards).length;
  const bl=V.lv&&PACK.levels[V.lv]?V.lv:P.level,list=PACK.levels[P.level]||[],path=PACK.levels[bl]||[];
  const next=list.find(L=>!DT().done[L.id]),allDone=!next,L=next||list[list.length-1];
+ const KP=keptLesson(L.id);
  const LV=lvOf(PACK),nextLv=LV[LV.findIndex(x=>x[0]===P.level)+1];
  const doneIn=lv=>(PACK.levels[lv]||[]).filter(x=>DT().done[x.id]).length;
- const LK=L.kind||'g',chips=(LK==='g'||LK==='vocab'?[['grammar',LK==='vocab'?'Fiche':'Grammaire'],['quiz','QCM'],['listen','Écoute'],['write','Écriture'],['speak','Oral'],['dialogue','Dialogue']].filter(x=>o[x[0]]).map(x=>x[1]):LK==='test'?['20 questions','70 % pour valider']:[KIND[LK],'Compréhension','Phrases clés']).map(x=>`<span>${x}</span>`).join(''),PS=DT().passed||{};
+ const LK=L.kind||'g',chips=(LK==='g'||LK==='vocab'?[['grammar',LK==='vocab'?'Fiche':'Grammaire'],['quiz','QCM'],['listen','Écoute'],['write','Écriture'],['speak','Oral'],['dialogue','Dialogue']].filter(x=>o[x[0]]).map(x=>x[1]).concat(PACK.lang==='zh'&&o.hanzi!==false?['Caractères']:[]):LK==='test'?['20 questions','70 % pour valider']:[KIND[LK],'Compréhension','Phrases clés']).map(x=>`<span>${x}</span>`).join(''),PS=DT().passed||{};
  return hero(`${topbar()}
  <p>${esc(PACK.name)}${isUS()?' américain':''} · niveau ${esc(P.level)} · ${allDone?'niveau terminé':KIND[LK].toLowerCase()+' · unité '+(list.indexOf(L)+1)+' sur '+list.length}</p><h1>${esc(L.title)}</h1><p>${esc(L.goal)}</p>
  <div class="chips">${chips||'<span>Découverte des phrases</span>'}</div>
- ${allDone&&nextLv?`<button class="cta" data-a="levelup" data-v="${nextLv[0]}">Passer au niveau ${nextLv[0]}</button>`:`<button class="cta" data-a="go" data-v="${esc(L.id)}">${allDone?'Refaire la leçon':'Commencer la leçon'}</button>`}
+ ${allDone&&nextLv?`<button class="cta" data-a="levelup" data-v="${nextLv[0]}">Passer au niveau ${nextLv[0]}</button>`:`<button class="cta" data-a="go" data-v="${esc(L.id)}">${allDone?'Refaire la leçon':KP?`Reprendre la leçon (étape ${KP.i+1} sur ${KP.steps.length-1})`:'Commencer la leçon'}</button>${KP?`<button class="hbtn cset" data-a="fresh" data-v="${esc(L.id)}">${ico('refresh')}Recommencer cette leçon du début</button>`:''}`}
  <button class="hbtn cset" data-a="settings">${ico('sliders')}Réglages du cours</button>`)+
  `<section class="wrap"><div class="stats">
   <div class="stat"><b>${learnt}</b><span>phrases dans tes révisions</span></div>
@@ -614,7 +632,7 @@ function vHome(){
  const c0=cs[0],langs=[...new Set(cs.map(c=>c.lang))];
  const card=c=>{const s=courseStats(c);return `<div class="course"><button class="open" data-a="open" data-v="${esc(c.id)}"><span class="num">${esc(c.lang.toUpperCase())}</span><span><b>${esc(lname(c.lang))} · ${esc(c.level)}</b><small>${s.next?'À suivre : '+esc(s.next.title):'Niveau terminé'}</small></span><span class="pct">${s.n}/${s.tot}</span></button>
   <div class="mini${s.n===s.tot&&s.tot?' ok':''}"><i style="width:${s.pct}%"></i></div>
-  <button class="btn${c===c0?'':' alt'}" data-a="resume" data-v="${esc(c.id)}">${s.next?(s.n?'Continuer':'Commencer'):'Voir le parcours'}</button></div>`};
+  <button class="btn${c===c0?'':' alt'}" data-a="resume" data-v="${esc(c.id)}">${s.next?(keptLesson(s.next.id,c)?'Reprendre la leçon':s.n?'Continuer':'Commencer'):'Voir le parcours'}</button></div>`};
  const rev=langs.map(l=>({l,n:dueCards(l).length})).filter(x=>x.n);
  const tot=rev.reduce((a,x)=>a+x.n,0);
  return hero(`${topbar()}
@@ -662,7 +680,7 @@ function vLesson(){
  let h='';
  const sent=L&&st.s!=null?L.s[st.s]:null;
  if(st.t==='grammar'){
-  h=`<p class="lab">Grammaire</p><h2>${esc(L.g.title)}</h2><div class="rule"><ul>${L.g.pts.map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div>
+  h=`<p class="lab">${L.kind==='vocab'?'Vocabulaire':'Grammaire'}</p><h2>${esc(L.g.title)}</h2><div class="rule"><ul>${L.g.pts.map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div>
   <div>${(L.g.ex||[]).map(([e,f])=>`<div class="sent">${playBtn(E(e))}<div><span class="en">${esc(E(e))}</span><small>${esc(f)}</small></div></div>`).join('')}</div>
   <button class="btn" data-a="next">Continuer</button>`;
  }else if(st.t==='learn'){
@@ -676,9 +694,9 @@ function vLesson(){
   ${ch!=null?`<div class="fb ${ch===st.s?'ok':'ko'}"><strong>${ch===st.s?'Bien compris':'Pas tout à fait'}</strong><div class="sent">${playBtn(E(sent[0]))}<div><span class="en">${esc(E(sent[0]))}</span></div></div></div><button class="btn" data-a="next">Continuer</button>`:''}`;
  }else if(st.t==='hanzi'){
   const [c,py,gl,hint]=L.hz[st.j],n=L.hz.length;
-  h=`<p class="lab">Écriture · caractère ${st.j+1} sur ${n}</p><h2 class="hzh"><span class="hzpy">${esc(py)}</span> · ${esc(gl)}</h2>
+  h=`<p class="lab">Écriture · caractère ${st.j+1} sur ${n}</p><h2 class="hzh"><span class="hzpy">${esc(py)}</span> · ${esc(gl)}</h2>${HZPOLY.includes(c)?'':`<div class="hzpl">${playBtn(c)}</div>`}
   <div class="hzbox"><div id="hzw" class="hzw" aria-label="Zone de tracé du caractère"></div></div>
-  <p class="note hzhint">${esc(hint)}</p>
+  <p class="note hzhint">Pour retenir : ${esc(hint)}</p>
   ${ss.done?`<div class="fb ok"><strong>${ss.miss?'Bien tracé':'Parfait'}</strong><p>${ss.miss?`${ss.miss} trait${ss.miss>1?'s':''} à reprendre : l’ordre et le sens des traits viennent avec la pratique.`:'Tous les traits, dans le bon ordre.'}</p></div>
    <div class="row2"><button class="btn alt" data-a="hzagain">Recommencer</button><button class="btn" data-a="next">Continuer</button></div>`
   :`<p class="lab hzhelp">${ss.anim||!ss.seen?'Regarde l’ordre des traits…':'À toi : trace le caractère trait par trait, avec le doigt. Le trait suivant s’affiche si tu hésites.'}</p>
@@ -695,7 +713,7 @@ function vLesson(){
   ${ch!=null?`<div class="fb ${ch===a?'ok':'ko'}"><strong>${ch===a?'Exact':'Pas tout à fait'}</strong><p>${esc(why)}</p></div><button class="btn" data-a="next">Continuer</button>`:''}`;
  }else if(st.t==='write'){
   const r=ss.r;
-  const lbl={ok:['ok','Parfait'],accent:['ok',curLang()==='zh'?'Juste, mais pense aux tons':'Juste, mais attention aux accents'],near:['ok','Presque, à une faute près'],close:['ko','Le sens y est, la forme non'],ko:['ko','Pas tout à fait']};
+  const lbl={ok:['ok','Parfait'],accent:['ok',curLang()==='zh'?'Juste, mais pense aux tons':'Juste, mais attention aux accents'],near:['ok','Presque, à une faute près'],tone:['ko','Les syllabes sont justes, mais pas tous les tons'],close:['ko','Le sens y est, la forme non'],ko:['ko','Pas tout à fait']};
   h=`<p class="lab">Écriture</p><h2>Traduis en ${esc(lname(curLang()).toLowerCase())}</h2><p class="fr">${esc(sent[1])}</p>
   <input type="text" id="w" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${curLang()==='zh'?'En caractères ou en pinyin (nǐ hǎo)':'Ta traduction'}" value="${esc(ss.txt||'')}"${r?' disabled':''}>
   ${r?`<div class="fb ${lbl[r][0]}"><strong>${lbl[r][1]}</strong><div class="sent">${playBtn(E(sent[0]))}<div><span class="en">${esc(E(sent[0]))}</span>${sent[2]?`<small>Aussi accepté : ${esc(sent[2].map(E).join(' / '))}</small>`:''}</div></div></div><button class="btn" data-a="next">Continuer</button>`
@@ -718,8 +736,8 @@ function vLesson(){
   <button class="btn" data-a="next">Répondre aux questions</button>`;
  }else if(st.t==='dialogue'){
   const first=L.d[0][0];
-  h=`<p class="lab">${st.tr?'Transcription':'Dialogue'}</p><h2>${st.first?'Lis la scène':st.tr?'Relis en écoutant':'La scène complète'}</h2>${L.scene?`<p class="note scene">${esc(L.scene)}</p>`:''}${AUD()?'<button class="btn" data-a="scene">Écouter la scène</button>':''}
-  <div class="duo">${L.d.map((l,k)=>`<div class="line${l[0]===first?'':' r'}${ss.now===k?' now':''}" id="l${k}"><span class="who">${esc(l[0])}</span><span class="en">${esc(E(l[1]))}</span>${ss.fr?`<small>${esc(l[2])}</small>`:''}</div>`).join('')}</div>
+  h=`<p class="lab">${st.tr?'Transcription':'Dialogue'}</p><h2>${st.first?'Lis la scène':st.tr?'Relis en écoutant':'La scène complète'}</h2>${L.scene?`<p class="note scene">${esc(L.scene)}</p>`:''}${AUD()?'<button class="btn" data-a="scene">Écouter la scène</button><p class="note">Touche une réplique pour l’écouter seule.</p>':''}
+  <div class="duo">${L.d.map((l,k)=>`<div class="line${l[0]===first?'':' r'}${ss.now===k?' now':''}" id="l${k}"${AUD()?` data-a="line" data-v="${k}" role="button" tabindex="0"`:''}><span class="who">${esc(l[0])}</span><span class="en">${esc(E(l[1]))}</span>${ss.fr?`<small>${esc(l[2])}</small>`:''}</div>`).join('')}</div>
   <button class="btn alt" data-a="frtoggle">${ss.fr?'Masquer la traduction':'Afficher la traduction'}</button><button class="btn" data-a="next">${st.first?'Répondre aux questions':st.tr?'Continuer':'Terminer'}</button>`;
  }else{
   const pct=V.tot?Math.round(V.ok/V.tot*100):null;
@@ -728,20 +746,23 @@ function vLesson(){
    <p class="note">${V.pass?'Les erreurs du bilan reviendront dans tes révisions.':'Revois les leçons où tu as hésité : les phrases ratées reviennent dès demain dans tes révisions.'}</p>
    ${V.pass&&nx?`<button class="btn" data-a="levelup" data-v="${nx[0]}">Passer au niveau ${nx[0]}</button>`:''}${V.pass?'':`<button class="btn" data-a="retest" data-v="${esc(V.lid)}">Refaire le bilan</button>`}<button class="btn alt" data-a="course">Retour au parcours</button>`;
   }else{
+  const NX=!V.review&&CP()?courseStats(CP()).next:null;
   h=`<p class="lab">${V.review?'Révision terminée':'Leçon terminée'}</p><h2>${V.review?'Bien joué':'Leçon « '+esc(L?L.title:'')+' » terminée'}</h2>
   ${pct!=null?`<p class="score">${pct} %</p><p>${V.ok} bonne${V.ok>1?'s':''} réponse${V.ok>1?'s':''} sur ${V.tot}.</p>`:''}
   <p class="note">${V.review?'Les phrases bien sues reviendront plus tard, les autres demain.':`Les ${(L.s||[]).length} phrases de la leçon sont ajoutées à tes révisions. Elles reviendront juste avant que tu les oublies.`}</p>
-  ${V.review?'<button class="btn" data-a="home">Retour à l’accueil</button>':'<button class="btn" data-a="course">Retour au parcours</button><button class="btn alt" data-a="home">Accueil</button>'}`;}
+  ${V.review?'<button class="btn" data-a="home">Retour à l’accueil</button>':(NX?`<button class="btn" data-a="go" data-v="${esc(NX.id)}">Leçon suivante : ${esc(NX.title)}</button>`:'')+`<button class="btn${NX?' alt':''}" data-a="course">Retour au parcours</button><button class="btn alt" data-a="home">Accueil</button>`}`;}
  }
  return `<div class="wrap"><div class="bar"><button class="x" data-a="quit">Quitter</button><div class="prog"><i style="width:${(V.i)/(n-1)*100}%"></i></div><span class="cnt">${Math.min(V.i+1,n-1)}/${n-1}</span></div><div class="step">${h}</div></div>`;
 }
+/* Espaces insécables du français : jamais de « : » ou de « » » en début de ligne. */
+const typo=h=>h.split(/(<[^>]*>)/).map(p=>p[0]==='<'?p:p.replace(/ (?=[:;!?»])/g,'\u00a0').replace(/« /g,'«\u00a0')).join('');
 function render(){
  applyTheme();setPack();
  if(!PACK){app.innerHTML=hero(`<p class="brand">Polyglotte</p><h1>${LOADERR?'Le cours n’a pas pu être chargé':'Chargement du cours…'}</h1>${LOADERR?'<button class="cta" data-a="reload">Réessayer</button>':''}`);return}
  if(V.name==='course'&&!CP())V={name:'home'};
  const f={lang:vLang,level:vLevel,test:vTest,opts:vOpts,home:vHome,course:vCourse,progress:vProgress,save:vSave,import:vImport,lesson:vLesson}[V.name]||vHome;
 const ZH=curLang()==='zh'&&PACK&&PACK.ruby&&(V.name==='lesson'||V.name==='test'||V.name==='course');
- app.innerHTML=(ZH?zhHtml:x=>x)((UPD&&V.name!=='lesson'&&V.name!=='test'?'<div class="upd" role="status"><div class="wrap"><span>Une nouvelle version de l’application est prête.</span><button data-a="update">Mettre à jour</button></div></div>':'')+f());
+ app.innerHTML=(ZH?zhHtml:x=>x)(typo((UPD&&V.name!=='lesson'&&V.name!=='test'?'<div class="upd" role="status"><div class="wrap"><span>Une nouvelle version de l’application est prête.</span><button data-a="update">Mettre à jour</button></div></div>':'')+f()));
  if(ZH&&TRAD())app.querySelectorAll('.en,.para').forEach(el=>{const c=el.cloneNode(true);c.querySelectorAll('rt').forEach(x=>x.remove());const t=c.textContent,tr=zhTrad(t);if(tr!==t){const d=document.createElement('span');d.className='trdl';d.textContent=tr;el.appendChild(d)}});
  const w=document.getElementById('w');if(w&&!w.disabled)w.focus({preventScroll:true});
  mountHz();
@@ -808,6 +829,7 @@ function act(a,v){
  case 'settings':if(v)S.active=v;if(!CP())break;V={name:'opts',edit:true,draft:{lang:CP().lang,level:CP().level,opts:Object.assign({},DEF,CP().opts)}};break;
  case 'home':V={name:'home'};break;
  case 'go':if(CP()){CP().last=Date.now();save()}buildLesson(v);break;
+ case 'fresh':if(CP()){CP().last=Date.now();save()}dropLesson();buildLesson(v,true);break;
  case 'browse':V={name:'course',lv:v};render();return;
  case 'levelup':{const c=CP(),tw=S.courses.find(x=>x!==c&&x.lang===c.lang&&x.level===v);if(tw){S.courses=S.courses.filter(x=>x!==c);S.active=tw.id}else c.level=v;CP().last=Date.now();save();V={name:'course'};break}
  case 'reload':LOADERR=false;render();loadPack();return;
@@ -820,8 +842,8 @@ function act(a,v){
   if(nx&&nx.t==='done'){
    if(V.test){V.pass=V.tot>0&&V.ok/V.tot>=0.7;if(V.pass){DT().done[nx.lid]=today();DT().passed[levelOf(nx.lid)]=today()}}
    else if(nx.lid){(lessonOf(nx.lid).s||[]).forEach((_,i)=>{const id=nx.lid+'-'+i;if(!DT().cards[id])DT().cards[id]={b:0,due:addDays(1)}});DT().done[nx.lid]=today()}
-   save();
-  }
+   save();if(!V.test&&!V.review)dropLesson();
+  }else keepLesson();
   break}
  case 'hzpick':{ss.ch=+v;result(+v===st.j);render();return}
  case 'hzagain':ss.done=false;ss.miss=0;ss.anim=false;render();return;
@@ -842,6 +864,7 @@ function act(a,v){
   D.start().catch(e=>{ss.on=false;if(e&&(e.code==='not_granted'||e==='not_granted'))D=null;render()});
   render();return;
  case 'scene':sayDialogue(L);return;
+ case 'line':sayLine(L,+v);return;
  case 'variant':V.draft.opts.variant=v;render();return;
  case 'retest':buildTest(v);break;
  case 'menu':MENU=!MENU;render();if(MENU){const f=document.querySelector('.dd button');f&&f.focus()}return;
@@ -862,9 +885,20 @@ function act(a,v){
  }
  render();top0();
 }
+let C2P=null;
+function zhSyl(s){
+ if(!C2P||C2P.pk!==PACK){C2P={pk:PACK,m:{}};Object.entries(PACK.ruby).forEach(([r,R])=>[...r].forEach((c,i)=>{const b=pyParts(R[0][i]||'')[0];if(b)(C2P.m[c]=C2P.m[c]||new Set()).add(b)}))}
+ const D9='零一二三四五六七八九',num=n=>{n=+n;if(n<10)return D9[n];if(n<100)return (n>=20?D9[Math.floor(n/10)]:'')+'十'+(n%10?D9[n%10]:'');return String(n).split('').map(d=>D9[+d]).join('')};
+ return [...String(s).replace(/\d+/g,num).replace(/两/g,'二').replace(/[^\u3400-\u9fff]/g,'')].map(c=>C2P.m[c]||new Set([c]));
+}
+function speechZh(heard,sent){
+ const h=zhSyl(heard),eq=(a,b)=>[...a].some(x=>b.has(x));
+ const d=(a,b)=>{let p=b.map((_,j)=>j+1);p.unshift(0);for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(eq(a[i-1],b[j-1])?0:1));p=c}return p[b.length]/Math.max(b.length,1)};
+ return Math.min(...[sent[0],...(sent[2]||[])].map(x=>d(h,zhSyl(x))))<=0.2?'ok':'ko';
+}
 function evalSpeech(){
  const st=V.steps&&V.steps[V.i];if(!st||st.t!=='speak'||!V.ss.heard||V.ss.rv)return;
- const r=judge(V.ss.heard,lessonOf(st.lid).s[st.s]);
+ const r=(curLang()==='zh'?speechZh:judge)(V.ss.heard,lessonOf(st.lid).s[st.s]);
  V.ss.auto=r!=='ko';V.ss.rv=true;result(V.ss.auto,st.lid,st.s);say(E(lessonOf(st.lid).s[st.s][0]));
 }
 
@@ -936,7 +970,7 @@ function webDictation(){
  return api;
 }
 if(!window.claude){
- window.POLY_VER='6d880216f5';
+ window.POLY_VER='dd044fb372';
  const w=webDictation();
  if(w){D=w;
   w.onPartial(({text})=>{V.ss.part=text;const h=document.getElementById('heard');if(h)h.textContent='Entendu : '+((V.ss.heard||'')+' '+text).trim();else render()});
