@@ -30,6 +30,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .sel{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:14px;background:var(--card,rgba(127,127,127,.08))}.sel select{font:inherit;padding:10px;border-radius:10px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit}.sel small{display:block;opacity:.7}
 .btn.danger{background:#b3261e;color:#fff;border-color:#b3261e}.btn.alt.danger{background:transparent;color:light-dark(#b3261e,#ff8a80);border:1px solid currentColor}
+.zh{display:inline}ruby{ruby-position:over;margin:0 .02em}rt{font-size:.52em;letter-spacing:0;opacity:.75;font-weight:400}.trdl{display:block;font-size:.8em;opacity:.6;margin-top:.2em;font-weight:400}.en ruby,.para ruby{line-height:2.1}
 </style>
 </head>
 <body>
@@ -181,7 +182,7 @@ input[type=text]{font:inherit;font-size:18px;width:100%;padding:14px;border:2px 
 {
 /* ---------- Pack de langue : chargé depuis packs/en.json ---------- */
 let PACK=null,PACKS={},LESSONS={};
-const AVAIL=[['en','Anglais','EN'],['co','Corse','CO']];
+const AVAIL=[['en','Anglais','EN'],['co','Corse','CO'],['zh','Chinois','ZH']];
 const curLang=()=>(CP()&&CP().lang)||(V&&V.draft&&V.draft.lang)||'en';
 function setPack(){PACK=PACKS[curLang()]||PACKS.en||null}
 const lvOf=pk=>pk?LEVELS.filter(([c])=>pk.levels[c]&&pk.levels[c].length):LEVELS;
@@ -196,9 +197,9 @@ const US_RE=new RegExp('\\b('+Object.keys(US_MAP).sort((a,b)=>b.length-a.length)
 const toUS=t=>String(t).replace(US_RE,m=>{const r=US_MAP[m.toLowerCase()];return m[0]===m[0].toUpperCase()&&m[0]!==m[0].toLowerCase()?r[0].toUpperCase()+r.slice(1):r});
 const isUS=()=>{const c=CP();return !!(c&&c.lang==='en'&&c.opts&&c.opts.variant==='us')};
 const E=t=>isUS()?toUS(t):t;
-const LANG=()=>curLang()==='co'?'it-IT':isUS()?'en-US':'en-GB';
+const LANG=()=>curLang()==='co'?'it-IT':curLang()==='zh'?'zh-CN':isUS()?'en-US':'en-GB';
 const AUD=()=>curLang()!=='co'||!!(CP()&&CP().opts.voice!==false);
-const DIC=()=>D&&curLang()!=='co';
+const DIC=()=>D&&curLang()!=='co'&&(curLang()!=='zh'||!!window.POLY_VER);
 const GAP=[0,1,2,4,8,16];
 
 /* ---------- État ---------- */
@@ -342,11 +343,37 @@ function canon(s){
  RULES.forEach(([r,w])=>{s=s.replace(r,w)});return s;
 }
 function lev(a,b){const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+const HANR=/[\u3400-\u9fff〇]+/g;
+const TRAD=()=>!!(CP()&&CP().opts.trad);
+function zhRun(r){const R=PACK&&PACK.ruby&&PACK.ruby[r];if(!R)return r;const h=[...r].map((c,i)=>`<ruby>${c}<rt>${R[0][i]||''}</rt></ruby>`).join('');return `<span class="zh">${h}</span>`}
+function zhHtml(html){return html.split(/(<[^>]*>)/).map(p=>p[0]==='<'?p:p.replace(HANR,zhRun)).join('')}
+function zhPy(t){return String(t).replace(HANR,r=>{const R=PACK&&PACK.ruby&&PACK.ruby[r];return R?' '+R[0].join(' ')+' ':r})}
+function zhTrad(t){return String(t).replace(HANR,r=>{const R=PACK&&PACK.ruby&&PACK.ruby[r];return R&&R[1]?R[1]:r})}
+const TM={'ā':'a1','á':'a2','ǎ':'a3','à':'a4','ē':'e1','é':'e2','ě':'e3','è':'e4','ī':'i1','í':'i2','ǐ':'i3','ì':'i4','ō':'o1','ó':'o2','ǒ':'o3','ò':'o4','ū':'u1','ú':'u2','ǔ':'u3','ù':'u4','ǖ':'ü1','ǘ':'ü2','ǚ':'ü3','ǜ':'ü4'};
+function pyParts(s){s=String(s).toLowerCase().normalize('NFC').replace(/u:|v/g,'ü').replace(/[^a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü0-9]/g,'');let b='',t='';for(const c of s){if(TM[c]){b+=TM[c][0];t+=TM[c][1]}else if(/[1-4]/.test(c))t+=c;else if(/[05]/.test(c)){}else b+=c}return [b,t]}
+const ZHP=/[\s,，。.!！?？:：;；、“”"'‘’«»…()（）\-—]/g;
+function judgeZh(ans,sent){
+ const all=[sent[0],...(sent[2]||[])];const a=String(ans).normalize('NFC').replace(ZHP,'');if(!a)return 'ko';
+ if(/[\u3400-\u9fff]/.test(a)){
+  const T=[...new Set(all.flatMap(x=>[x,zhTrad(x)]).map(x=>x.replace(ZHP,'')))];
+  if(T.includes(a))return 'ok';
+  const best=Math.min(...T.map(x=>lev(a,x)/Math.max(x.length,1)));
+  return best<=0.1?'near':(best<=0.25?'close':'ko');
+ }
+ const [ab,at]=pyParts(a);
+ const tg=all.flatMap(x=>{const p=zhPy(x);const q=p.replace(/\bbú\b/g,'bù').replace(/\by[íì]\b/g,'yī');return [pyParts(p),pyParts(q)]});
+ if(tg.some(([b,t])=>b===ab&&t===at))return 'ok';
+ if(tg.some(([b])=>b===ab))return at===''?'accent':'close';
+ const U=x=>x.replace(/ü/g,'u');if(tg.some(([b])=>U(b)===U(ab)))return 'accent';
+ const best=Math.min(...tg.map(([b])=>lev(ab,b)/Math.max(b.length,1)));
+ return best<=0.08?'near':(best<=0.2?'close':'ko');
+}
 function canonCo(s,strip){
  s=String(s).toLowerCase().normalize('NFC').replace(/[’‘`]/g,"'").replace(/(^|[^a-zàèìòù])mi?o(?=$|[^a-zàèìòù])/g,'$1me').replace(/[«»"“”.,;:!?…()\-]/g,' ').replace(/\s*'\s*/g,"'").replace(/\s+/g,' ').trim();
  return strip?s.normalize('NFD').replace(/[\u0300-\u036f]/g,''):s;
 }
 function judge(ans,sent){
+ if(curLang()==='zh')return judgeZh(ans,sent);
  if(curLang()==='co'){
   const all=[sent[0],...(sent[2]||[])];let a=canonCo(ans);if(!a)return 'ko';
   const PR=/^(eiu|eo|tù|ellu|ella|noi|voi|elli|elle) /;
@@ -466,7 +493,7 @@ function applyImport(mode){
 function hero(inner){return `<header class="hero"><div class="wrap">${inner}</div></header>`}
 function vLang(){
  const cur=l=>S.courses.filter(c=>c.lang===l).map(c=>c.level).sort();
- const sub=l=>{const c=cur(l),pk=PACKS[l],lv=lvOf(pk);if(c.length)return 'En cours : '+c.join(', ')+' · tu peux ajouter un autre niveau';if(!pk)return 'Chargement…';return (l==='co'?'Corse du nord, formes du sud signalées · ':'')+(lv.length>1?lv.length+' niveaux, de '+lv[0][0]+' à '+lv[lv.length-1][0]:'Niveau '+lv[0][0])+(pk.planned&&pk.planned.length?' · '+pk.planned.join(' et ')+' en préparation':'')};
+ const sub=l=>{const c=cur(l),pk=PACKS[l],lv=lvOf(pk);if(c.length)return 'En cours : '+c.join(', ')+' · tu peux ajouter un autre niveau';if(!pk)return 'Chargement…';return (l==='co'?'Corse du nord, formes du sud signalées · ':l==='zh'?'Mandarin, caractères simplifiés et pinyin · ':'')+(lv.length>1?lv.length+' niveaux, de '+lv[0][0]+' à '+lv[lv.length-1][0]:'Niveau '+lv[0][0])+(pk.planned&&pk.planned.length?' · '+pk.planned.join(' et ')+' en préparation':'')};
  return hero(`<div class="top"><p class="brand">Polyglotte</p>${HAS()?'<button class="ghost" data-a="home">Annuler</button>':''}</div><p>Nouvel apprentissage · étape 1 sur 3</p><h1>Quelle langue veux-tu apprendre ?</h1>`)+
  `<section class="wrap"><div class="list">
   ${AVAIL.map(([l,n,c])=>`<button class="row on" data-a="lang" data-v="${l}"${PACKS[l]?'':' disabled'}><span class="num">${c}</span><span><b>${n}</b><small>${esc(sub(l))}</small></span><span class="tag">Choisir</span></button>`).join('')}
@@ -493,22 +520,22 @@ function vTest(){
  <div class="opts">${o.map((x,j)=>`<button class="opt${ch!=null?(j===a?' ok':j===ch?' ko':''):''}" data-a="tans" data-v="${j}"${ch!=null?' disabled':''}>${esc(x)}</button>`).join('')}</div>
  ${ch!=null?`<button class="btn" data-a="tnext">Suivant</button>`:''}</div></div>`;
 }
-function draftLang(){const d=V.draft;return d.lang==='co'?'it-IT':(d.opts&&d.opts.variant==='us')?'en-US':'en-GB'}
+function draftLang(){const d=V.draft;return d.lang==='co'?'it-IT':d.lang==='zh'?'zh-CN':(d.opts&&d.opts.variant==='us')?'en-US':'en-GB'}
 function vVoix(){
  if(TTS||!window.speechSynthesis||(V.draft.lang==='co'&&V.draft.opts.voice===false))return '';
  const lg=draftLang(),vs=voicesFor(lg),cur=pickVoices(lg)[0];
- if(!vs.length)return `<p class="grp">Voix de lecture</p><p class="note">Aucune voix ${lg.startsWith('it')?'italienne':'anglaise'} n’est installée sur cet appareil.</p>`;
+ if(!vs.length)return `<p class="grp">Voix de lecture</p><p class="note">Aucune voix ${lg.startsWith('it')?'italienne':lg.startsWith('zh')?'chinoise':'anglaise'} n’est installée sur cet appareil.</p>`;
  const ios=/iPhone|iPad|Macintosh/.test(navigator.userAgent);
- return `<p class="grp">Voix de lecture</p><div class="list"><label class="sel"><span><b>Voix ${lg.startsWith('it')?'italienne utilisée pour le corse':'anglaise'}</b><small>La meilleure voix est choisie d’office ; tu peux en préférer une autre.</small></span>
+ return `<p class="grp">Voix de lecture</p><div class="list"><label class="sel"><span><b>Voix ${lg.startsWith('it')?'italienne utilisée pour le corse':lg.startsWith('zh')?'chinoise':'anglaise'}</b><small>La meilleure voix est choisie d’office ; tu peux en préférer une autre.</small></span>
  <select id="vsel">${vs.map(v=>`<option value="${esc(v.voiceURI)}"${cur&&v.voiceURI===cur.voiceURI?' selected':''}>${esc(v.name)}${vScore(v)>=30?' ★':''}</option>`).join('')}</select></label>
  <button class="btn alt" data-a="vtest">Écouter cette voix</button></div>
- <p class="note">${ios?'Aucun son ? Vérifie que l’iPhone n’est pas en mode silencieux. '+'Pour une voix bien plus naturelle sur iPhone : Réglages › Accessibilité › Contenu énoncé › Voix › '+(lg.startsWith('it')?'Italien':'Anglais')+', puis télécharge une voix « améliorée » ou « premium »'+(lg.startsWith('it')?' (par exemple Alice ou Federica)':'')+'. Elle apparaîtra ici avec une étoile.':'Les voix marquées d’une étoile sont les plus naturelles. Ton système peut en proposer d’autres à télécharger dans ses réglages de synthèse vocale.'}</p>`;
+ <p class="note">${ios?'Aucun son ? Vérifie que l’iPhone n’est pas en mode silencieux. '+'Pour une voix bien plus naturelle sur iPhone : Réglages › Accessibilité › Contenu énoncé › Voix › '+(lg.startsWith('it')?'Italien':lg.startsWith('zh')?'Chinois':'Anglais')+', puis télécharge une voix « améliorée » ou « premium »'+(lg.startsWith('it')?' (par exemple Alice ou Federica)':lg.startsWith('zh')?' (par exemple Tingting ou Lili)':'')+'. Elle apparaîtra ici avec une étoile.':'Les voix marquées d’une étoile sont les plus naturelles. Ton système peut en proposer d’autres à télécharger dans ses réglages de synthèse vocale.'}</p>`;
 }
 function vOpts(){
  const o=V.draft.opts,groups=['Contenu','Confort'],any=['grammar','quiz','listen','write','speak','dialogue'].some(k=>o[k]);
  return hero(`<div class="top"><p class="brand">Polyglotte</p><button class="ghost" data-a="${V.edit?'course':'toLevel'}">${V.edit?'Annuler':'Retour'}</button></div>${V.edit?'<p>'+esc(lname(V.draft.lang))+' · '+esc(V.draft.level)+'</p>':'<p>Nouvel apprentissage · étape 3 sur 3</p>'}<h1>${V.edit?'Réglages du cours':'Compose ton programme'}</h1><p>Active seulement ce qui t’intéresse. Chaque leçon est construite avec ces réglages.</p>`)+
- `<section class="wrap">${groups.map(g=>`<p class="grp">${g}</p><div class="list">${OPTS.concat(V.draft.lang==='co'?[['voice','Voix approchée','Une voix italienne lit le corse d’après ses règles de prononciation : utile pour l’oreille, mais avec un accent italien. La référence reste le guide écrit de chaque leçon.','Confort']]:[]).filter(x=>x[3]===g&&!(V.draft.lang==='co'&&x[0]==='listen'&&o.voice===false)).map(([k,l,d])=>`<button class="sw" role="switch" aria-checked="${!!o[k]}" data-a="opt" data-v="${k}"><span><b>${l}</b><small>${d}</small></span><i></i></button>`).join('')}</div>`).join('')}
- ${V.draft.lang!=='en'?(V.draft.lang==='co'?'<p class="grp">Variété</p><p class="note">Le cours suit le corse du nord (cismuntincu), la base de la plupart des manuels. Les formes du sud (pumuntincu) sont signalées dans les leçons et acceptées à l’écrit.</p>':''):`<p class="grp">Anglais de référence</p><div class="langs"><button class="lang${o.variant!=='us'?' on':''}" data-a="variant" data-v="uk" aria-pressed="${o.variant!=='us'}">Britannique</button><button class="lang${o.variant==='us'?' on':''}" data-a="variant" data-v="us" aria-pressed="${o.variant==='us'}">Américain</button></div>
+ `<section class="wrap">${groups.map(g=>`<p class="grp">${g}</p><div class="list">${OPTS.concat(V.draft.lang==='zh'?[['trad','Caractères traditionnels','Affiche aussi la forme traditionnelle (norme de Taïwan) à côté des caractères simplifiés. Tu peux répondre dans les deux écritures.','Confort']]:[]).concat(V.draft.lang==='co'?[['voice','Voix approchée','Une voix italienne lit le corse d’après ses règles de prononciation : utile pour l’oreille, mais avec un accent italien. La référence reste le guide écrit de chaque leçon.','Confort']]:[]).filter(x=>x[3]===g&&!(V.draft.lang==='co'&&x[0]==='listen'&&o.voice===false)).map(([k,l,d])=>`<button class="sw" role="switch" aria-checked="${!!o[k]}" data-a="opt" data-v="${k}"><span><b>${l}</b><small>${d}</small></span><i></i></button>`).join('')}</div>`).join('')}
+ ${V.draft.lang!=='en'?(V.draft.lang==='zh'?'<p class="grp">Variété</p><p class="note">Mandarin standard (putonghua), caractères simplifiés, pinyin affiché au-dessus de chaque caractère. Le pinyin suit la norme officielle ; comme dans les manuels, les changements de ton de 一 et 不 sont notés (bú kèqi, yíxià), pas celui du 3e ton (nǐ hǎo se prononce ní hǎo).</p>':V.draft.lang==='co'?'<p class="grp">Variété</p><p class="note">Le cours suit le corse du nord (cismuntincu), la base de la plupart des manuels. Les formes du sud (pumuntincu) sont signalées dans les leçons et acceptées à l’écrit.</p>':''):`<p class="grp">Anglais de référence</p><div class="langs"><button class="lang${o.variant!=='us'?' on':''}" data-a="variant" data-v="uk" aria-pressed="${o.variant!=='us'}">Britannique</button><button class="lang${o.variant==='us'?' on':''}" data-a="variant" data-v="us" aria-pressed="${o.variant==='us'}">Américain</button></div>
  <p class="note" style="margin-top:8px">Le cours est rédigé en anglais britannique. En américain, l’orthographe, le vocabulaire courant (apartment, vacation…), la numérotation des étages et la voix sont adaptés. À l’écrit, les deux variantes sont toujours acceptées.</p>`}
  ${vVoix()}
  <div class="actions" style="margin-top:20px">${any?'':'<p class="note">Sans exercice, la leçon se limite à la découverte des phrases.</p>'}
@@ -611,9 +638,9 @@ function vLesson(){
   ${ch!=null?`<div class="fb ${ch===a?'ok':'ko'}"><strong>${ch===a?'Exact':'Pas tout à fait'}</strong><p>${esc(why)}</p></div><button class="btn" data-a="next">Continuer</button>`:''}`;
  }else if(st.t==='write'){
   const r=ss.r;
-  const lbl={ok:['ok','Parfait'],accent:['ok','Juste, mais attention aux accents'],near:['ok','Presque, à une faute près'],close:['ko','Le sens y est, la forme non'],ko:['ko','Pas tout à fait']};
+  const lbl={ok:['ok','Parfait'],accent:['ok',curLang()==='zh'?'Juste, mais pense aux tons':'Juste, mais attention aux accents'],near:['ok','Presque, à une faute près'],close:['ko','Le sens y est, la forme non'],ko:['ko','Pas tout à fait']};
   h=`<p class="lab">Écriture</p><h2>Traduis en ${esc(lname(curLang()).toLowerCase())}</h2><p class="fr">${esc(sent[1])}</p>
-  <input type="text" id="w" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ta traduction" value="${esc(ss.txt||'')}"${r?' disabled':''}>
+  <input type="text" id="w" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${curLang()==='zh'?'En caractères ou en pinyin (ni3 hao3)':'Ta traduction'}" value="${esc(ss.txt||'')}"${r?' disabled':''}>
   ${r?`<div class="fb ${lbl[r][0]}"><strong>${lbl[r][1]}</strong><div class="sent">${playBtn(E(sent[0]))}<div><span class="en">${esc(E(sent[0]))}</span>${sent[2]?`<small>Aussi accepté : ${esc(sent[2].map(E).join(' / '))}</small>`:''}</div></div></div><button class="btn" data-a="next">Continuer</button>`
   :`<div class="actions"><button class="btn" data-a="check">Vérifier</button><button class="btn alt" data-a="giveup">Je ne sais pas</button></div>`}`;
  }else if(st.t==='speak'||st.t==='flash'){
@@ -656,7 +683,9 @@ function render(){
  if(!PACK){app.innerHTML=hero(`<p class="brand">Polyglotte</p><h1>${LOADERR?'Le cours n’a pas pu être chargé':'Chargement du cours…'}</h1>${LOADERR?'<button class="cta" data-a="reload">Réessayer</button>':''}`);return}
  if(V.name==='course'&&!CP())V={name:'home'};
  const f={lang:vLang,level:vLevel,test:vTest,opts:vOpts,home:vHome,course:vCourse,progress:vProgress,save:vSave,import:vImport,lesson:vLesson}[V.name]||vHome;
- app.innerHTML=(UPD&&V.name!=='lesson'&&V.name!=='test'?'<div class="upd" role="status"><div class="wrap"><span>Une nouvelle version de l’application est prête.</span><button data-a="update">Mettre à jour</button></div></div>':'')+f();
+const ZH=curLang()==='zh'&&PACK&&PACK.ruby&&(V.name==='lesson'||V.name==='test'||V.name==='course');
+ app.innerHTML=(ZH?zhHtml:x=>x)((UPD&&V.name!=='lesson'&&V.name!=='test'?'<div class="upd" role="status"><div class="wrap"><span>Une nouvelle version de l’application est prête.</span><button data-a="update">Mettre à jour</button></div></div>':'')+f());
+ if(ZH&&TRAD())app.querySelectorAll('.en,.para').forEach(el=>{const c=el.cloneNode(true);c.querySelectorAll('rt').forEach(x=>x.remove());const t=c.textContent,tr=zhTrad(t);if(tr!==t){const d=document.createElement('span');d.className='trdl';d.textContent=tr;el.appendChild(d)}});
  const w=document.getElementById('w');if(w&&!w.disabled)w.focus({preventScroll:true});
 }
 const top0=()=>window.scrollTo(0,0);
@@ -747,7 +776,7 @@ function act(a,v){
  case 'impmerge':applyImport('merge');break;
  case 'impreplace':applyImport('replace');break;
  case 'update':if(SWREG&&SWREG.waiting)SWREG.waiting.postMessage('skipWaiting');else location.reload();return;
- case 'vtest':{const sel=document.getElementById('vsel');if(sel)setVPref(draftLang(),sel.value);const co=V.draft.lang==='co';const t=co?coToIt('Bonghjornu ! Cumu stai ? Oghje face bellu tempu.'):'Hello! How are you? It’s a lovely day today.';try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=draftLang();const v=pickVoices(draftLang())[0];if(v)u.voice=v;u.rate=co?0.85:0.9;speechSynthesis.speak(u)}catch(e){}return}
+ case 'vtest':{const sel=document.getElementById('vsel');if(sel)setVPref(draftLang(),sel.value);const co=V.draft.lang==='co';const t=co?coToIt('Bonghjornu ! Cumu stai ? Oghje face bellu tempu.'):V.draft.lang==='zh'?'你好！今天天气很好。':'Hello! How are you? It’s a lovely day today.';try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=draftLang();const v=pickVoices(draftLang())[0];if(v)u.voice=v;u.rate=co?0.85:0.9;speechSynthesis.speak(u)}catch(e){}return}
  case 'frtoggle':ss.fr=!ss.fr;render();return;
  default:return;
  }
@@ -827,7 +856,7 @@ function webDictation(){
  return api;
 }
 if(!window.claude){
- window.POLY_VER='7c3d6f9a82';
+ window.POLY_VER='f2820c05df';
  const w=webDictation();
  if(w){D=w;
   w.onPartial(({text})=>{V.ss.part=text;const h=document.getElementById('heard');if(h)h.textContent='Entendu : '+((V.ss.heard||'')+' '+text).trim();else render()});
