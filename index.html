@@ -887,7 +887,7 @@ function webDictation(){
  return api;
 }
 if(!window.claude){
- window.POLY_VER='988e29501e';
+ window.POLY_VER='a868a7309a';
  const w=webDictation();
  if(w){D=w;
   w.onPartial(({text})=>{V.ss.part=text;const h=document.getElementById('heard');if(h)h.textContent='Entendu : '+((V.ss.heard||'')+' '+text).trim();else render()});
